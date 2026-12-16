@@ -135,42 +135,44 @@
         <nav class="pdp-breadcrumb" id="pdpBreadcrumb"></nav>
       </div>
 
+      <!-- Catalog Name + Select Color (Right Between Name and Carousel) -->
+      <div class="pdp-head-card">
+        <div class="pdp-badges">
+          <span class="badge" id="pdpThemeBadge">Model Shoot</span>
+          <button id="pdpCrossLinkBtn" class="cross-link-btn hidden" type="button"></button>
+        </div>
+        <div class="pdp-title-row">
+          <h1 id="pdpTitle" class="pdp-title"></h1>
+          <button id="pdpFavBtn" class="fav-icon-btn" type="button" aria-label="Save to favorites">🤍</button>
+        </div>
+        <div class="pdp-color-bar">
+          <div class="pdp-section-label">🎨 Select Color: <strong id="pdpActiveColorLabel">100</strong></div>
+          <div class="pdp-color-swatches" id="pdpColorSwatches"></div>
+        </div>
+      </div>
+
       <div class="pdp-layout">
-        <!-- Left Sticky Media Column -->
+        <!-- Left Sticky Media Carousel Column -->
         <div class="pdp-media">
           <div class="pdp-main-stage" id="pdpMainStage">
             <img id="pdpMainImg" src="" alt="" />
             <span class="pdp-design-pill" id="pdpDesignPill">#101</span>
             <button class="pdp-img-nav prev" id="pdpImgPrev" aria-label="Previous photo">&#10094;</button>
             <button class="pdp-img-nav next" id="pdpImgNext" aria-label="Next photo">&#10095;</button>
-            <span class="pdp-zoom-hint">🔍 Click to Zoom</span>
+            <span class="pdp-zoom-hint">🔍 Tap to Zoom</span>
           </div>
           <div class="pdp-thumbs" id="pdpThumbs"></div>
         </div>
 
         <!-- Right Details & Buy Box Column -->
         <div class="pdp-info">
-          <div class="pdp-badges">
-            <span class="badge" id="pdpThemeBadge">Model Shoot</span>
-            <button id="pdpCrossLinkBtn" class="cross-link-btn hidden" type="button"></button>
-          </div>
-
-          <div class="pdp-title-row">
-            <h1 id="pdpTitle" class="pdp-title"></h1>
-            <button id="pdpFavBtn" class="fav-icon-btn" type="button" aria-label="Save to favorites">🤍</button>
-          </div>
           <p id="pdpHeadline" class="pdp-headline"></p>
 
           <div class="pdp-price-box">
             <div class="pdp-price-row">
               <span class="pdp-price-value" id="pdpPrice"></span>
-              <span class="pdp-price-note" id="pdpPriceNote">Inquire on WhatsApp for bulk orders</span>
+              <span class="pdp-price-note" id="pdpPriceNote">💬 Inquire on WhatsApp for bulk orders</span>
             </div>
-          </div>
-
-          <div class="pdp-section">
-            <div class="pdp-section-label">Select Series: <strong id="pdpActiveColorLabel">100</strong></div>
-            <div class="pdp-color-swatches" id="pdpColorSwatches"></div>
           </div>
 
           <div class="pdp-cta-row">

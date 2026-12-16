@@ -301,7 +301,7 @@ function createCatalogCard(cat) {
       <h3 class="card-title">${cat.title}</h3>
       ${cat.fabric ? `<p class="card-fabric">${cat.fabric}</p>` : ""}
       <div class="card-meta">
-        <span>${cat.colorCount} Series • ${cat.imageCount} Photos</span>
+        <span>${cat.colorCount} Colors • ${cat.imageCount} Photos</span>
         ${priceHtml}
       </div>
     </div>
@@ -455,11 +455,11 @@ function openPDP(cat, pushHistory = true) {
   if (displayPrice) {
     els.pdpPrice.textContent = displayPrice;
     els.pdpMobilePriceValue.textContent = displayPrice;
-    els.pdpPriceNote.textContent = "Inquire on WhatsApp for bulk orders";
+    els.pdpPriceNote.textContent = "💬 Inquire on WhatsApp for bulk orders";
   } else {
     els.pdpPrice.textContent = "Rate on Inquiry";
     els.pdpMobilePriceValue.textContent = "Rate on Inquiry";
-    els.pdpPriceNote.textContent = "Inquire on WhatsApp for bulk orders";
+    els.pdpPriceNote.textContent = "💬 Inquire on WhatsApp for bulk orders";
   }
 
   renderPDPSpecs(cat);
@@ -504,14 +504,14 @@ function renderSuggestedCatalogs(cat) {
 
 function renderPDPSpecs(cat) {
   const rows = [
-    ["Catalogue Name", cat.title],
-    ["Shoot Type", cat.themeLabel],
-    ["Fabric", cat.fabric],
-    ["Body Design", cat.bodyDesign],
-    ["Pallu", cat.pallu],
-    ["Blouse Piece", cat.blouse],
-    ["Available Shades", cat.shades || `${cat.colorCount} Series (${cat.imageCount} Photos)`],
-    ["Note", cat.note],
+    ["📖 Catalogue", cat.title],
+    ["📸 Shoot Type", cat.themeLabel],
+    ["🧵 Fabric", cat.fabric],
+    ["🌼 Body Design", cat.bodyDesign],
+    ["👑 Pallu", cat.pallu],
+    ["👚 Blouse Piece", cat.blouse],
+    ["🎨 Available Shades", cat.shades || `${cat.colorCount} Colors (${cat.imageCount} Photos)`],
+    ["📝 Note", cat.note],
   ].filter(([, val]) => Boolean(val));
 
   els.pdpSpecsTable.innerHTML = rows
