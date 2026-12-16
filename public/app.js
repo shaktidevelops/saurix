@@ -68,6 +68,8 @@ const els = {
   navPills: document.querySelectorAll(".header-nav .nav-pill"),
   homeLogoLink: document.getElementById("homeLogoLink"),
   installAppBtn: document.getElementById("installAppBtn"),
+  heroBanner: document.querySelector(".hero-banner"),
+  storefront: document.getElementById("catalogStorefront"),
   // PDP elements
   pdpView: document.getElementById("pdpView"),
   pdpBackBtn: document.getElementById("pdpBackBtn"),
@@ -87,7 +89,8 @@ const els = {
   pdpPriceNote: document.getElementById("pdpPriceNote"),
   pdpActiveColorLabel: document.getElementById("pdpActiveColorLabel"),
   pdpColorSwatches: document.getElementById("pdpColorSwatches"),
-  pdpDesignChips: document.getElementById("pdpDesignChips"),
+  pdpSuggestedSection: document.getElementById("pdpSuggestedSection"),
+  pdpSuggestedGrid: document.getElementById("pdpSuggestedGrid"),
   pdpWhatsappBtn: document.getElementById("pdpWhatsappBtn"),
   pdpAddBagBtn: document.getElementById("pdpAddBagBtn"),
   pdpMobilePriceValue: document.getElementById("pdpMobilePriceValue"),
@@ -117,6 +120,12 @@ const els = {
   lightboxPrev: document.getElementById("lightboxPrev"),
   lightboxNext: document.getElementById("lightboxNext"),
 };
+
+function formatPriceDisplay(price) {
+  if (!price) return "";
+  const clean = price.trim();
+  return /^(?:₹|rs)/i.test(clean) ? clean : `₹${clean}`;
+}
 
 function buildWhatsappUrl(catalog, designCode = null, seriesLabel = null) {
   const parts = [
@@ -270,6 +279,41 @@ function getFilteredCatalogs() {
   return list;
 }
 
+function createCatalogCard(cat) {
+  const card = document.createElement("article");
+  card.className = "catalog-card";
+  const isFav = state.favorites.has(cat.id);
+  const displayPrice = formatPriceDisplay(cat.price);
+
+  const priceHtml = displayPrice
+    ? `<span class="price-tag">${displayPrice}</span>`
+    : `<span class="price-tag price-tag-inquiry">Rate on Inquiry</span>`;
+
+  card.innerHTML = `
+    <div class="card-thumb-wrap">
+      <img class="card-thumb" src="${cat.cover}" alt="${cat.title}" loading="lazy" />
+      <span class="badge card-theme ${cat.theme === "table" ? "badge-table" : ""}">
+        ${cat.themeLabel}
+      </span>
+      <button class="card-fav-btn" type="button" aria-label="Save catalog">${isFav ? "❤️" : "🤍"}</button>
+    </div>
+    <div class="card-body">
+      <h3 class="card-title">${cat.title}</h3>
+      ${cat.fabric ? `<p class="card-fabric">${cat.fabric}</p>` : ""}
+      <div class="card-meta">
+        <span>${cat.colorCount} Series • ${cat.imageCount} Photos</span>
+        ${priceHtml}
+      </div>
+    </div>
+  `;
+  card.querySelector(".card-fav-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleFavorite(cat.id);
+  });
+  card.addEventListener("click", () => openPDP(cat));
+  return card;
+}
+
 function renderCatalogGrid() {
   const filtered = getFilteredCatalogs();
   const hasFilters =
@@ -290,37 +334,7 @@ function renderCatalogGrid() {
   els.empty.classList.add("hidden");
 
   for (const cat of filtered) {
-    const card = document.createElement("article");
-    card.className = "catalog-card";
-    const isFav = state.favorites.has(cat.id);
-
-    const priceHtml = cat.price
-      ? `<span class="price-tag">${cat.price}</span>`
-      : `<span class="price-tag price-tag-inquiry">Rate on Inquiry</span>`;
-
-    card.innerHTML = `
-      <div class="card-thumb-wrap">
-        <img class="card-thumb" src="${cat.cover}" alt="${cat.title}" loading="lazy" />
-        <span class="badge card-theme ${cat.theme === "table" ? "badge-table" : ""}">
-          ${cat.themeLabel}
-        </span>
-        <button class="card-fav-btn" type="button" aria-label="Save catalog">${isFav ? "❤️" : "🤍"}</button>
-      </div>
-      <div class="card-body">
-        <h3 class="card-title">${cat.title}</h3>
-        ${cat.fabric ? `<p class="card-fabric">${cat.fabric}</p>` : ""}
-        <div class="card-meta">
-          <span>${cat.colorCount} Series • ${cat.imageCount} Photos</span>
-          ${priceHtml}
-        </div>
-      </div>
-    `;
-    card.querySelector(".card-fav-btn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleFavorite(cat.id);
-    });
-    card.addEventListener("click", () => openPDP(cat));
-    els.grid.appendChild(card);
+    els.grid.appendChild(createCatalogCard(cat));
   }
 }
 
@@ -401,14 +415,16 @@ function openBagModal() {
   els.bagModal.classList.remove("hidden");
 }
 
-/* Product Details Page (PDP) */
-function openPDP(cat) {
+/* Product Details Screen */
+function openPDP(cat, pushHistory = true) {
   state.activeCatalog = cat;
-  state.activeColorIndex = "all";
+  state.activeColorIndex = cat.colors && cat.colors.length > 0 ? cat.colors[0].colorIndex : null;
   state.pdpImageIndex = 0;
 
   recordRecent(cat.id);
-  window.history.replaceState(null, "", `#catalog=${encodeURIComponent(cat.id)}`);
+  if (pushHistory) {
+    window.history.pushState({ catalogId: cat.id }, "", `#catalog=${encodeURIComponent(cat.id)}`);
+  }
 
   els.pdpBreadcrumb.innerHTML = `Home › ${cat.themeLabel} › <strong>${cat.title}</strong>`;
   els.pdpThemeBadge.textContent = cat.themeLabel;
@@ -435,33 +451,54 @@ function openPDP(cat) {
     els.pdpDriveBtn.classList.add("hidden");
   }
 
-  if (cat.price) {
-    els.pdpPrice.textContent = cat.price;
-    els.pdpMobilePriceValue.textContent = cat.price;
-    els.pdpPriceNote.textContent = "Wholesale / Direct Surat Rate • Inquire on WhatsApp for bulk orders";
+  const displayPrice = formatPriceDisplay(cat.price);
+  if (displayPrice) {
+    els.pdpPrice.textContent = displayPrice;
+    els.pdpMobilePriceValue.textContent = displayPrice;
+    els.pdpPriceNote.textContent = "Inquire on WhatsApp for bulk orders";
   } else {
     els.pdpPrice.textContent = "Rate on Inquiry";
     els.pdpMobilePriceValue.textContent = "Rate on Inquiry";
-    els.pdpPriceNote.textContent = "Tap WhatsApp below to get today's best Surat rate";
+    els.pdpPriceNote.textContent = "Inquire on WhatsApp for bulk orders";
   }
 
   renderPDPSpecs(cat);
   renderPDPDescription(cat);
   renderPDPColors();
   rebuildPDPImages();
+  renderSuggestedCatalogs(cat);
 
+  if (els.heroBanner) els.heroBanner.classList.add("hidden");
+  if (els.storefront) els.storefront.classList.add("hidden");
   els.pdpView.classList.remove("hidden");
-  els.pdpView.scrollTop = 0;
-  document.body.style.overflow = "hidden";
   document.body.classList.add("pdp-open");
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function closePDP() {
+function closePDP(pushHistory = true) {
   els.pdpView.classList.add("hidden");
-  document.body.style.overflow = "";
+  if (els.heroBanner) els.heroBanner.classList.remove("hidden");
+  if (els.storefront) els.storefront.classList.remove("hidden");
   document.body.classList.remove("pdp-open");
-  if (window.location.hash.startsWith("#catalog=")) {
-    window.history.replaceState(null, "", window.location.pathname);
+  if (pushHistory && window.location.hash.startsWith("#catalog=")) {
+    window.history.pushState({}, "", window.location.pathname);
+  }
+}
+
+function renderSuggestedCatalogs(cat) {
+  const others = state.catalogs.filter((c) => c.id !== cat.id);
+  const sameTheme = others.filter((c) => c.theme === cat.theme);
+  const rest = others.filter((c) => c.theme !== cat.theme);
+  const picks = [...sameTheme, ...rest].slice(0, 4);
+
+  els.pdpSuggestedGrid.innerHTML = "";
+  if (picks.length === 0) {
+    els.pdpSuggestedSection.classList.add("hidden");
+    return;
+  }
+  els.pdpSuggestedSection.classList.remove("hidden");
+  for (const item of picks) {
+    els.pdpSuggestedGrid.appendChild(createCatalogCard(item));
   }
 }
 
@@ -515,7 +552,6 @@ function renderPDPColors() {
     return btn;
   };
 
-  els.pdpColorSwatches.appendChild(makeBtn("All", "all"));
   for (const col of cat.colors) {
     els.pdpColorSwatches.appendChild(makeBtn(col.label, col.colorIndex));
   }
@@ -524,13 +560,11 @@ function renderPDPColors() {
 function rebuildPDPImages() {
   const cat = state.activeCatalog;
   const items = [];
-  let activeLabel = "All";
+  let activeLabel = "";
 
   for (const col of cat.colors) {
-    if (state.activeColorIndex === "all" || state.activeColorIndex === col.colorIndex) {
-      if (state.activeColorIndex === col.colorIndex) {
-        activeLabel = col.label;
-      }
+    if (state.activeColorIndex === col.colorIndex) {
+      activeLabel = col.label;
       for (const item of col.items) {
         items.push({ ...item, colorLabel: col.label });
       }
@@ -565,18 +599,6 @@ function updatePDPMainImage() {
       updatePDPMainImage();
     });
     els.pdpThumbs.appendChild(btn);
-  });
-
-  els.pdpDesignChips.innerHTML = "";
-  state.pdpImages.forEach((img, idx) => {
-    const chip = document.createElement("button");
-    chip.className = `design-chip ${idx === state.pdpImageIndex ? "active" : ""}`;
-    chip.textContent = `#${img.code}`;
-    chip.addEventListener("click", () => {
-      state.pdpImageIndex = idx;
-      updatePDPMainImage();
-    });
-    els.pdpDesignChips.appendChild(chip);
   });
 }
 
@@ -767,7 +789,16 @@ attachSwipe(
   }
 );
 
-els.pdpBackBtn.addEventListener("click", closePDP);
+els.pdpBackBtn.addEventListener("click", () => closePDP());
+window.addEventListener("popstate", () => {
+  if (window.location.hash.startsWith("#catalog=")) {
+    const targetId = decodeURIComponent(window.location.hash.slice(9));
+    const found = state.catalogs.find((c) => c.id === targetId);
+    if (found) openPDP(found, false);
+  } else if (!els.pdpView.classList.contains("hidden")) {
+    closePDP(false);
+  }
+});
 els.pdpFavBtn.addEventListener("click", () => state.activeCatalog && toggleFavorite(state.activeCatalog.id));
 els.pdpAddBagBtn.addEventListener("click", addCurrentToBag);
 els.pdpMobileBagBtn.addEventListener("click", addCurrentToBag);

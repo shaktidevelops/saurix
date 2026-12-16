@@ -128,7 +128,7 @@
     </div>
   </main>
 
-  <!-- Amazon / Flipkart / Myntra-Style Product Details Page (Overlay View) -->
+  <!-- Amazon / Flipkart / Myntra-Style Product Details Screen -->
   <section id="pdpView" class="pdp-view hidden" aria-label="Catalog Product Details">
     <div class="container pdp-container">
       <div class="pdp-topbar">
@@ -153,7 +153,6 @@
         <div class="pdp-info">
           <div class="pdp-badges">
             <span class="badge" id="pdpThemeBadge">Model Shoot</span>
-            <span class="pdp-stock-pill">● In Stock • Ready to Dispatch</span>
             <button id="pdpCrossLinkBtn" class="cross-link-btn hidden" type="button"></button>
           </div>
 
@@ -166,18 +165,13 @@
           <div class="pdp-price-box">
             <div class="pdp-price-row">
               <span class="pdp-price-value" id="pdpPrice"></span>
-              <span class="pdp-price-note" id="pdpPriceNote">Inclusive of catalog quality assurance • Surat Direct</span>
+              <span class="pdp-price-note" id="pdpPriceNote">Inquire on WhatsApp for bulk orders</span>
             </div>
           </div>
 
           <div class="pdp-section">
-            <div class="pdp-section-label">Select Series: <strong id="pdpActiveColorLabel">All</strong></div>
+            <div class="pdp-section-label">Select Series: <strong id="pdpActiveColorLabel">100</strong></div>
             <div class="pdp-color-swatches" id="pdpColorSwatches"></div>
-          </div>
-
-          <div class="pdp-section">
-            <div class="pdp-section-label">Design Numbers in View:</div>
-            <div class="pdp-design-chips" id="pdpDesignChips"></div>
           </div>
 
           <div class="pdp-cta-row">
@@ -209,6 +203,12 @@
             <div id="pdpDescriptionBody" class="pdp-description-body"></div>
           </div>
         </div>
+      </div>
+
+      <!-- Suggested Catalogs Below Product View -->
+      <div class="pdp-suggested" id="pdpSuggestedSection">
+        <h2 class="pdp-suggested-title">✨ Suggested Catalogs</h2>
+        <div class="catalog-grid" id="pdpSuggestedGrid"></div>
       </div>
     </div>
 
