@@ -6,7 +6,7 @@ on:
       - main
   workflow_dispatch: # 1-Click "Sync Now" button in GitHub Actions
   schedule:
-    - cron: "*/30 * * * *" # Auto-sync every 30 minutes
+    - cron: "45 20 * * *" # Nightly at 2:15 AM IST (between 2-4 AM IST)
 
 permissions:
   contents: read
@@ -62,6 +62,22 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./public
+
+      - name: Send Nightly Email Report to shaktidevelops@gmail.com
+        if: ${{ env.HAS_MAIL_SECRET == 'true' && hashFiles('sync-report.txt') != '' }}
+        env:
+          HAS_MAIL_SECRET: ${{ secrets.GMAIL_APP_PASSWORD != '' }}
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: shaktidevelops@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          subject: "Saurix Nightly Sync Report — cat.saurashtrasarees.com"
+          to: shaktidevelops@gmail.com
+          from: "Saurix Catalog Bot <shaktidevelops@gmail.com>"
+          body: file://sync-report.txt
 
   deploy:
     environment:

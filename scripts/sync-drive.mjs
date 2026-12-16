@@ -471,6 +471,7 @@ async function main() {
   const prevState = await loadState();
   const nextState = {};
   const allCatalogs = [];
+  const reportChanges = { compressed: [], removed: [], zeroPrice: [] };
 
   for (const theme of THEMES) {
     console.log(`\n=== Syncing ${theme.label} ===`);
@@ -577,6 +578,7 @@ async function main() {
             : await downloadDriveFile(drive, imgFile.id);
           const webpBuf = await compressToWebp(rawBuf);
           await fs.writeFile(outFilePath, webpBuf);
+          reportChanges.compressed.push(`${theme.id}/${slug}/${outFileName} (${(webpBuf.length / 1024).toFixed(1)} KB)`);
           console.log(
             `  [compressed] ${theme.id}/${slug}/${outFileName} -> ${(webpBuf.length / 1024).toFixed(1)} KB`
           );
@@ -601,6 +603,10 @@ async function main() {
 
       const { cover, colors } = organizeImages(processedImages);
       const totalImages = colors.reduce((sum, c) => sum + c.items.length, 0);
+
+      if (!meta.price || meta.priceNum === 0) {
+        reportChanges.zeroPrice.push(`${theme.label} / ${folder.name}`);
+      }
 
       allCatalogs.push({
         id: `${theme.id}--${slug}`,
@@ -642,6 +648,26 @@ async function main() {
 
   await fs.writeFile(STATE_PATH, JSON.stringify(nextState, null, 2));
   await fs.writeFile(CATALOGS_JSON_PATH, JSON.stringify(output, null, 2));
+
+  const istNow = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  const reportLines = [
+    `Saurix Nightly Sync Report (${istNow} IST)`,
+    `==================================================`,
+    `Total Catalogs Live: ${allCatalogs.length}`,
+    `  - Model Shoot: ${allCatalogs.filter((c) => c.theme === "model").length}`,
+    `  - Table Shoot: ${allCatalogs.filter((c) => c.theme === "table").length}`,
+    ``,
+    `New / Updated Images Compressed: ${reportChanges.compressed.length}`,
+    ...reportChanges.compressed.slice(0, 50).map((x) => `  + ${x}`),
+    reportChanges.compressed.length > 50 ? `  ... and ${reportChanges.compressed.length - 50} more` : "",
+    ``,
+    `Catalogs with Missing / 00/- Price: ${reportChanges.zeroPrice.length}`,
+    ...reportChanges.zeroPrice.map((x) => `  ! ${x}`),
+    ``,
+    `Live URL: https://cat.saurashtrasarees.com`,
+  ].filter((l) => l !== "");
+  await fs.writeFile(path.join(ROOT_DIR, "sync-report.txt"), reportLines.join("\n"));
+
   console.log(`\nDone! Synced ${allCatalogs.length} catalogs to ${CATALOGS_JSON_PATH}`);
 }
 

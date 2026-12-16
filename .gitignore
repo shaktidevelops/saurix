@@ -1,6 +1,7 @@
 node_modules/
 .env
 service-account.json
+sync-report.txt
 public/catalogs/
 public/data/
 !public/data/.gitkeep
