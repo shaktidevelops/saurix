@@ -268,18 +268,16 @@ function renderPDPColors() {
     return btn;
   };
 
-  els.pdpColorSwatches.appendChild(makeBtn(`All Shades (${cat.imageCount})`, "all"));
+  els.pdpColorSwatches.appendChild(makeBtn("All", "all"));
   for (const col of cat.colors) {
-    els.pdpColorSwatches.appendChild(
-      makeBtn(`${col.label} (${col.items.length})`, col.colorIndex, col.colorHex || "")
-    );
+    els.pdpColorSwatches.appendChild(makeBtn(col.label, col.colorIndex));
   }
 }
 
 function rebuildPDPImages() {
   const cat = state.activeCatalog;
   const items = [];
-  let activeLabel = "All Shades";
+  let activeLabel = "All";
 
   for (const col of cat.colors) {
     if (state.activeColorIndex === "all" || state.activeColorIndex === col.colorIndex) {
