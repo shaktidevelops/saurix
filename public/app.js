@@ -3,30 +3,55 @@ const WHATSAPP_NUMBER = "919879471039";
 const state = {
   catalogs: [],
   activeTheme: "all",
+  activeColorName: "all",
+  priceRange: "all",
+  sortBy: "default",
   search: "",
   activeCatalog: null,
   activeColorIndex: "all",
-  lightboxItems: [],
-  lightboxIndex: 0,
+  pdpImages: [],
+  pdpImageIndex: 0,
 };
 
 const els = {
   grid: document.getElementById("catalogGrid"),
   empty: document.getElementById("emptyState"),
-  syncStatus: document.getElementById("syncStatus"),
+  resultsCount: document.getElementById("resultsCount"),
+  clearFiltersBtn: document.getElementById("clearFiltersBtn"),
+  emptyResetBtn: document.getElementById("emptyResetBtn"),
+  statCatalogs: document.getElementById("statCatalogs"),
+  statPhotos: document.getElementById("statPhotos"),
   searchInput: document.getElementById("searchInput"),
+  colorFilter: document.getElementById("colorFilter"),
+  priceFilter: document.getElementById("priceFilter"),
+  sortSelect: document.getElementById("sortSelect"),
   themeTabs: document.querySelectorAll(".theme-tabs .tab-btn"),
-  modal: document.getElementById("catalogModal"),
-  modalBackdrop: document.getElementById("modalBackdrop"),
-  modalClose: document.getElementById("modalClose"),
-  modalThemeBadge: document.getElementById("modalThemeBadge"),
-  modalTitle: document.getElementById("modalTitle"),
-  modalHeadline: document.getElementById("modalHeadline"),
-  modalPrice: document.getElementById("modalPrice"),
-  modalWhatsappBtn: document.getElementById("modalWhatsappBtn"),
-  modalDescription: document.getElementById("modalDescription"),
-  colorTabs: document.getElementById("colorTabs"),
-  galleryGrid: document.getElementById("galleryGrid"),
+  navPills: document.querySelectorAll(".header-nav .nav-pill"),
+  homeLogoLink: document.getElementById("homeLogoLink"),
+  // PDP elements
+  pdpView: document.getElementById("pdpView"),
+  pdpBackBtn: document.getElementById("pdpBackBtn"),
+  pdpBreadcrumb: document.getElementById("pdpBreadcrumb"),
+  pdpMainStage: document.getElementById("pdpMainStage"),
+  pdpMainImg: document.getElementById("pdpMainImg"),
+  pdpDesignPill: document.getElementById("pdpDesignPill"),
+  pdpImgPrev: document.getElementById("pdpImgPrev"),
+  pdpImgNext: document.getElementById("pdpImgNext"),
+  pdpThumbs: document.getElementById("pdpThumbs"),
+  pdpThemeBadge: document.getElementById("pdpThemeBadge"),
+  pdpTitle: document.getElementById("pdpTitle"),
+  pdpHeadline: document.getElementById("pdpHeadline"),
+  pdpPrice: document.getElementById("pdpPrice"),
+  pdpPriceNote: document.getElementById("pdpPriceNote"),
+  pdpActiveColorLabel: document.getElementById("pdpActiveColorLabel"),
+  pdpColorSwatches: document.getElementById("pdpColorSwatches"),
+  pdpDesignChips: document.getElementById("pdpDesignChips"),
+  pdpWhatsappBtn: document.getElementById("pdpWhatsappBtn"),
+  pdpShareBtn: document.getElementById("pdpShareBtn"),
+  pdpSpecsTable: document.getElementById("pdpSpecsTable"),
+  pdpDescCard: document.getElementById("pdpDescCard"),
+  pdpDescriptionBody: document.getElementById("pdpDescriptionBody"),
+  // Lightbox
   lightbox: document.getElementById("lightbox"),
   lightboxImg: document.getElementById("lightboxImg"),
   lightboxCaption: document.getElementById("lightboxCaption"),
@@ -36,30 +61,106 @@ const els = {
   lightboxNext: document.getElementById("lightboxNext"),
 };
 
-function buildWhatsappUrl(catalog, designCode = null) {
+function buildWhatsappUrl(catalog, designCode = null, colorLabel = null) {
   const parts = [
     `Hello Saurashtra Sarees,`,
     `I would like to inquire about:`,
     `• Catalog: ${catalog.title}`,
     `• Shoot: ${catalog.shootShort || catalog.themeLabel}`,
   ];
-  if (designCode) parts.push(`• Design No: ${designCode}`);
+  if (colorLabel && colorLabel !== "All") parts.push(`• Shade: ${colorLabel}`);
+  if (designCode) parts.push(`• Design No: #${designCode}`);
   if (catalog.price) parts.push(`• Price: ${catalog.price}`);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(parts.join("\n"))}`;
 }
 
-function renderCatalogGrid() {
+function setTheme(theme) {
+  state.activeTheme = theme;
+  els.themeTabs.forEach((b) => b.classList.toggle("active", b.dataset.theme === theme));
+  els.navPills.forEach((b) => b.classList.toggle("active", b.dataset.navTheme === theme));
+  renderCatalogGrid();
+}
+
+function resetAllFilters() {
+  state.activeTheme = "all";
+  state.activeColorName = "all";
+  state.priceRange = "all";
+  state.sortBy = "default";
+  state.search = "";
+  els.colorFilter.value = "all";
+  els.priceFilter.value = "all";
+  els.sortSelect.value = "default";
+  els.searchInput.value = "";
+  setTheme("all");
+}
+
+function populateColorFilter() {
+  const colorCounts = new Map();
+  for (const cat of state.catalogs) {
+    for (const c of cat.colors || []) {
+      if (c.colorName) {
+        colorCounts.set(c.colorName, (colorCounts.get(c.colorName) || 0) + 1);
+      }
+    }
+  }
+  const sortedColors = [...colorCounts.keys()].sort((a, b) => a.localeCompare(b));
+  els.colorFilter.innerHTML = `<option value="all">All Colors (${sortedColors.length})</option>`;
+  for (const name of sortedColors) {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = `${name} (${colorCounts.get(name)})`;
+    els.colorFilter.appendChild(opt);
+  }
+}
+
+function getFilteredCatalogs() {
   const q = state.search.trim().toLowerCase();
-  const filtered = state.catalogs.filter((c) => {
+  const list = state.catalogs.filter((c) => {
     if (state.activeTheme !== "all" && c.theme !== state.activeTheme) return false;
-    if (!q) return true;
-    return (
-      c.title.toLowerCase().includes(q) ||
-      c.headline.toLowerCase().includes(q) ||
-      c.fabric.toLowerCase().includes(q) ||
-      c.description.toLowerCase().includes(q)
-    );
+
+    if (state.activeColorName !== "all") {
+      const hasColor = (c.colors || []).some((col) => col.colorName === state.activeColorName);
+      if (!hasColor) return false;
+    }
+
+    if (state.priceRange !== "all") {
+      const p = c.priceNum;
+      if (state.priceRange === "with-price" && !p) return false;
+      if (state.priceRange === "under-800" && (!p || p >= 800)) return false;
+      if (state.priceRange === "800-1200" && (!p || p < 800 || p > 1200)) return false;
+      if (state.priceRange === "above-1200" && (!p || p <= 1200)) return false;
+    }
+
+    if (q) {
+      const hay = `${c.title} ${c.headline} ${c.fabric} ${c.description}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
   });
+
+  if (state.sortBy === "price-asc") {
+    list.sort((a, b) => (a.priceNum || 999999) - (b.priceNum || 999999));
+  } else if (state.sortBy === "price-desc") {
+    list.sort((a, b) => (b.priceNum || -1) - (a.priceNum || -1));
+  } else if (state.sortBy === "name-asc") {
+    list.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+  } else if (state.sortBy === "colors-desc") {
+    list.sort((a, b) => (b.colorCount || 0) - (a.colorCount || 0));
+  }
+  return list;
+}
+
+function renderCatalogGrid() {
+  const filtered = getFilteredCatalogs();
+  const hasFilters =
+    state.activeTheme !== "all" ||
+    state.activeColorName !== "all" ||
+    state.priceRange !== "all" ||
+    state.sortBy !== "default" ||
+    state.search.trim() !== "";
+
+  els.clearFiltersBtn.classList.toggle("hidden", !hasFilters);
+  els.resultsCount.textContent = `Showing ${filtered.length} of ${state.catalogs.length} catalogs`;
 
   els.grid.innerHTML = "";
   if (filtered.length === 0) {
@@ -71,6 +172,7 @@ function renderCatalogGrid() {
   for (const cat of filtered) {
     const card = document.createElement("article");
     card.className = "catalog-card";
+
     const swatchDots = (cat.colors || [])
       .filter((c) => c.colorHex)
       .slice(0, 8)
@@ -79,6 +181,10 @@ function renderCatalogGrid() {
           `<span class="swatch-dot" style="background:${c.colorHex}" title="${c.label}"></span>`
       )
       .join("");
+
+    const priceHtml = cat.price
+      ? `<span class="price-tag">${cat.price}</span>`
+      : `<span class="price-tag price-tag-inquiry">Rate on Inquiry</span>`;
 
     card.innerHTML = `
       <div class="card-thumb-wrap">
@@ -89,104 +195,186 @@ function renderCatalogGrid() {
       </div>
       <div class="card-body">
         <h3 class="card-title">${cat.title}</h3>
+        ${cat.fabric ? `<p class="card-fabric">${cat.fabric}</p>` : ""}
         ${swatchDots ? `<div class="card-swatches">${swatchDots}</div>` : ""}
         <div class="card-meta">
           <span>${cat.colorCount} Colors • ${cat.imageCount} Photos</span>
-          ${cat.price ? `<span class="price-tag">${cat.price}</span>` : ""}
+          ${priceHtml}
         </div>
       </div>
     `;
-    card.addEventListener("click", () => openCatalogModal(cat));
+    card.addEventListener("click", () => openPDP(cat));
     els.grid.appendChild(card);
   }
 }
 
-function openCatalogModal(cat) {
+/* Product Details Page (PDP) */
+function openPDP(cat) {
   state.activeCatalog = cat;
   state.activeColorIndex = "all";
+  state.pdpImageIndex = 0;
 
-  els.modalThemeBadge.textContent = cat.themeLabel;
-  els.modalThemeBadge.className = `badge ${cat.theme === "table" ? "badge-table" : ""}`;
-  els.modalTitle.textContent = cat.title;
-  els.modalHeadline.textContent = cat.headline || "";
+  window.history.replaceState(null, "", `#catalog=${encodeURIComponent(cat.id)}`);
+
+  els.pdpBreadcrumb.innerHTML = `Home › ${cat.themeLabel} › <strong>${cat.title}</strong>`;
+  els.pdpThemeBadge.textContent = cat.themeLabel;
+  els.pdpThemeBadge.className = `badge ${cat.theme === "table" ? "badge-table" : ""}`;
+  els.pdpTitle.textContent = cat.title;
+  els.pdpHeadline.textContent = cat.headline && cat.headline !== cat.title ? cat.headline : "";
 
   if (cat.price) {
-    els.modalPrice.textContent = cat.price;
-    els.modalPrice.classList.remove("hidden");
+    els.pdpPrice.textContent = cat.price;
+    els.pdpPriceNote.textContent = "Wholesale / Direct Surat Rate • Inquire on WhatsApp for bulk orders";
   } else {
-    els.modalPrice.classList.add("hidden");
+    els.pdpPrice.textContent = "Rate on Inquiry";
+    els.pdpPriceNote.textContent = "Tap WhatsApp below to get today's best Surat rate";
   }
 
-  els.modalWhatsappBtn.href = buildWhatsappUrl(cat);
-  els.modalDescription.textContent = cat.description || "No description provided.";
+  renderPDPSpecs(cat);
+  renderPDPDescription(cat);
+  renderPDPColors();
+  rebuildPDPImages();
 
-  renderColorTabs();
-  renderGallery();
-  els.modal.classList.remove("hidden");
+  els.pdpView.classList.remove("hidden");
+  els.pdpView.scrollTop = 0;
   document.body.style.overflow = "hidden";
 }
 
-function closeCatalogModal() {
-  els.modal.classList.add("hidden");
+function closePDP() {
+  els.pdpView.classList.add("hidden");
   document.body.style.overflow = "";
+  if (window.location.hash.startsWith("#catalog=")) {
+    window.history.replaceState(null, "", window.location.pathname);
+  }
 }
 
-function renderColorTabs() {
-  const cat = state.activeCatalog;
-  els.colorTabs.innerHTML = "";
+function renderPDPSpecs(cat) {
+  const rows = [
+    ["Catalogue Name", cat.title],
+    ["Shoot Type", cat.themeLabel],
+    ["Fabric", cat.fabric],
+    ["Body Design", cat.bodyDesign],
+    ["Pallu", cat.pallu],
+    ["Blouse Piece", cat.blouse],
+    ["Available Shades", cat.shades || `${cat.colorCount} Colors (${cat.imageCount} Photos)`],
+    ["Note", cat.note],
+  ].filter(([, val]) => Boolean(val));
 
-  const makeTab = (label, value, hex = "") => {
+  els.pdpSpecsTable.innerHTML = rows
+    .map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`)
+    .join("");
+}
+
+function renderPDPDescription(cat) {
+  if (!cat.description) {
+    els.pdpDescCard.classList.add("hidden");
+    return;
+  }
+  els.pdpDescCard.classList.remove("hidden");
+  const lines = cat.description
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !/^(catalog(?:ue)?|price|rate)\b/i.test(l.replace(/^\*+/, "")));
+
+  els.pdpDescriptionBody.innerHTML = lines
+    .map((line) => `<p>${line.replace(/^\*+|\*+$/g, "")}</p>`)
+    .join("");
+}
+
+function renderPDPColors() {
+  const cat = state.activeCatalog;
+  els.pdpColorSwatches.innerHTML = "";
+
+  const makeBtn = (label, value, hex = "") => {
     const btn = document.createElement("button");
     btn.className = `tab-btn ${state.activeColorIndex === value ? "active" : ""}`;
-    if (hex) {
-      btn.innerHTML = `<span class="swatch-dot" style="background:${hex}"></span> ${label}`;
-    } else {
-      btn.textContent = label;
-    }
+    btn.innerHTML = hex
+      ? `<span class="swatch-dot" style="background:${hex}"></span> ${label}`
+      : label;
     btn.addEventListener("click", () => {
       state.activeColorIndex = value;
-      renderColorTabs();
-      renderGallery();
+      state.pdpImageIndex = 0;
+      renderPDPColors();
+      rebuildPDPImages();
     });
     return btn;
   };
 
-  els.colorTabs.appendChild(makeTab(`All (${cat.imageCount})`, "all"));
-  for (const color of cat.colors) {
-    els.colorTabs.appendChild(
-      makeTab(`${color.label} (${color.items.length})`, color.colorIndex, color.colorHex || "")
+  els.pdpColorSwatches.appendChild(makeBtn(`All Shades (${cat.imageCount})`, "all"));
+  for (const col of cat.colors) {
+    els.pdpColorSwatches.appendChild(
+      makeBtn(`${col.label} (${col.items.length})`, col.colorIndex, col.colorHex || "")
     );
   }
 }
 
-function renderGallery() {
+function rebuildPDPImages() {
   const cat = state.activeCatalog;
   const items = [];
-  for (const color of cat.colors) {
-    if (state.activeColorIndex === "all" || state.activeColorIndex === color.colorIndex) {
-      for (const item of color.items) {
-        items.push({ ...item, colorLabel: color.label });
+  let activeLabel = "All Shades";
+
+  for (const col of cat.colors) {
+    if (state.activeColorIndex === "all" || state.activeColorIndex === col.colorIndex) {
+      if (state.activeColorIndex === col.colorIndex) {
+        activeLabel = col.label;
+      }
+      for (const item of col.items) {
+        items.push({ ...item, colorLabel: col.label });
       }
     }
   }
 
-  state.lightboxItems = items;
-  els.galleryGrid.innerHTML = "";
+  state.pdpImages = items;
+  els.pdpActiveColorLabel.textContent = activeLabel;
+  updatePDPMainImage();
+}
 
-  items.forEach((item, idx) => {
-    const div = document.createElement("div");
-    div.className = "gallery-item";
-    div.innerHTML = `
-      <img src="${item.url}" alt="${cat.title} - ${item.code}" loading="lazy" />
-      <span class="design-code">#${item.code}</span>
-    `;
-    div.addEventListener("click", () => openLightbox(idx));
-    els.galleryGrid.appendChild(div);
+function updatePDPMainImage() {
+  const cat = state.activeCatalog;
+  const item = state.pdpImages[state.pdpImageIndex];
+  if (!cat || !item) return;
+
+  els.pdpMainImg.src = item.url;
+  els.pdpMainImg.alt = `${cat.title} #${item.code}`;
+  els.pdpDesignPill.textContent = `#${item.code} • ${item.colorLabel}`;
+  els.pdpWhatsappBtn.href = buildWhatsappUrl(cat, item.code, item.colorLabel);
+
+  // Thumbnails
+  els.pdpThumbs.innerHTML = "";
+  state.pdpImages.forEach((img, idx) => {
+    const btn = document.createElement("button");
+    btn.className = `pdp-thumb-btn ${idx === state.pdpImageIndex ? "active" : ""}`;
+    btn.innerHTML = `<img src="${img.url}" alt="#${img.code}" loading="lazy" />`;
+    btn.addEventListener("click", () => {
+      state.pdpImageIndex = idx;
+      updatePDPMainImage();
+    });
+    els.pdpThumbs.appendChild(btn);
+  });
+
+  // Design Number Chips
+  els.pdpDesignChips.innerHTML = "";
+  state.pdpImages.forEach((img, idx) => {
+    const chip = document.createElement("button");
+    chip.className = `design-chip ${idx === state.pdpImageIndex ? "active" : ""}`;
+    chip.textContent = `#${img.code}`;
+    chip.addEventListener("click", () => {
+      state.pdpImageIndex = idx;
+      updatePDPMainImage();
+    });
+    els.pdpDesignChips.appendChild(chip);
   });
 }
 
-function openLightbox(idx) {
-  state.lightboxIndex = idx;
+function stepPDPImage(delta) {
+  if (state.pdpImages.length === 0) return;
+  state.pdpImageIndex =
+    (state.pdpImageIndex + delta + state.pdpImages.length) % state.pdpImages.length;
+  updatePDPMainImage();
+}
+
+/* Lightbox */
+function openLightbox() {
   updateLightbox();
   els.lightbox.classList.remove("hidden");
 }
@@ -196,51 +384,96 @@ function closeLightbox() {
 }
 
 function updateLightbox() {
-  const item = state.lightboxItems[state.lightboxIndex];
   const cat = state.activeCatalog;
-  if (!item || !cat) return;
-
+  const item = state.pdpImages[state.pdpImageIndex];
+  if (!cat || !item) return;
   els.lightboxImg.src = item.url;
   els.lightboxImg.alt = `${cat.title} #${item.code}`;
-  els.lightboxCaption.textContent = `${cat.title} (${cat.themeLabel}) — Design #${item.code}`;
-  els.lightboxWhatsapp.href = buildWhatsappUrl(cat, item.code);
+  els.lightboxCaption.textContent = `${cat.title} (${cat.themeLabel}) — #${item.code}`;
+  els.lightboxWhatsapp.href = buildWhatsappUrl(cat, item.code, item.colorLabel);
 }
 
-function stepLightbox(delta) {
-  if (state.lightboxItems.length === 0) return;
-  state.lightboxIndex =
-    (state.lightboxIndex + delta + state.lightboxItems.length) % state.lightboxItems.length;
-  updateLightbox();
-}
-
-// Event bindings
-els.themeTabs.forEach((btn) => {
+/* Events */
+els.themeTabs.forEach((btn) => btn.addEventListener("click", () => setTheme(btn.dataset.theme)));
+els.navPills.forEach((btn) =>
   btn.addEventListener("click", () => {
-    els.themeTabs.forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.activeTheme = btn.dataset.theme;
-    renderCatalogGrid();
-  });
+    closePDP();
+    setTheme(btn.dataset.navTheme);
+  })
+);
+els.homeLogoLink.addEventListener("click", (e) => {
+  e.preventDefault();
+  closePDP();
+  resetAllFilters();
 });
 
+els.colorFilter.addEventListener("change", (e) => {
+  state.activeColorName = e.target.value;
+  renderCatalogGrid();
+});
+els.priceFilter.addEventListener("change", (e) => {
+  state.priceRange = e.target.value;
+  renderCatalogGrid();
+});
+els.sortSelect.addEventListener("change", (e) => {
+  state.sortBy = e.target.value;
+  renderCatalogGrid();
+});
 els.searchInput.addEventListener("input", (e) => {
   state.search = e.target.value;
   renderCatalogGrid();
 });
+els.clearFiltersBtn.addEventListener("click", resetAllFilters);
+els.emptyResetBtn.addEventListener("click", resetAllFilters);
 
-els.modalClose.addEventListener("click", closeCatalogModal);
-els.modalBackdrop.addEventListener("click", closeCatalogModal);
+els.pdpBackBtn.addEventListener("click", closePDP);
+els.pdpImgPrev.addEventListener("click", (e) => {
+  e.stopPropagation();
+  stepPDPImage(-1);
+});
+els.pdpImgNext.addEventListener("click", (e) => {
+  e.stopPropagation();
+  stepPDPImage(1);
+});
+els.pdpMainStage.addEventListener("click", openLightbox);
+
+els.pdpShareBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    els.pdpShareBtn.textContent = "✓ Link Copied!";
+    setTimeout(() => {
+      els.pdpShareBtn.textContent = "🔗 Copy Link";
+    }, 1800);
+  } catch {
+    // Fallback ignored
+  }
+});
+
 els.lightboxClose.addEventListener("click", closeLightbox);
-els.lightboxPrev.addEventListener("click", () => stepLightbox(-1));
-els.lightboxNext.addEventListener("click", () => stepLightbox(1));
+els.lightboxPrev.addEventListener("click", () => {
+  stepPDPImage(-1);
+  updateLightbox();
+});
+els.lightboxNext.addEventListener("click", () => {
+  stepPDPImage(1);
+  updateLightbox();
+});
 
 document.addEventListener("keydown", (e) => {
   if (!els.lightbox.classList.contains("hidden")) {
     if (e.key === "Escape") closeLightbox();
-    if (e.key === "ArrowLeft") stepLightbox(-1);
-    if (e.key === "ArrowRight") stepLightbox(1);
-  } else if (!els.modal.classList.contains("hidden") && e.key === "Escape") {
-    closeCatalogModal();
+    if (e.key === "ArrowLeft") {
+      stepPDPImage(-1);
+      updateLightbox();
+    }
+    if (e.key === "ArrowRight") {
+      stepPDPImage(1);
+      updateLightbox();
+    }
+  } else if (!els.pdpView.classList.contains("hidden")) {
+    if (e.key === "Escape") closePDP();
+    if (e.key === "ArrowLeft") stepPDPImage(-1);
+    if (e.key === "ArrowRight") stepPDPImage(1);
   }
 });
 
@@ -250,11 +483,22 @@ async function init() {
     if (!res.ok) throw new Error("catalogs.json not found");
     const data = await res.json();
     state.catalogs = data.catalogs || [];
-    const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleString("en-IN") : "";
-    els.syncStatus.textContent = `${state.catalogs.length} Catalogs${updated ? ` • Updated ${updated}` : ""}`;
+
+    const totalPhotos = state.catalogs.reduce((s, c) => s + (c.imageCount || 0), 0);
+    els.statCatalogs.textContent = state.catalogs.length;
+    els.statPhotos.textContent = totalPhotos;
+
+    populateColorFilter();
     renderCatalogGrid();
+
+    // Deep-link support (#catalog=model--Indrani-Vol-5)
+    if (window.location.hash.startsWith("#catalog=")) {
+      const targetId = decodeURIComponent(window.location.hash.slice(9));
+      const found = state.catalogs.find((c) => c.id === targetId);
+      if (found) openPDP(found);
+    }
   } catch {
-    els.syncStatus.textContent = "Awaiting first sync";
+    els.resultsCount.textContent = "Awaiting first sync";
     els.empty.classList.remove("hidden");
   }
 }

@@ -172,7 +172,8 @@ async function compressToWebp(inputBuffer) {
 }
 
 /**
- * Parses WhatsApp-style catalog .txt files (e.g. Indrani-Vol-5.txt).
+ * Parses WhatsApp-style catalog .txt files (e.g. Indrani-Vol-5.txt, Mohini-Vol-14.txt).
+ * Extracts price ("Price:", "Price Only:", "Rate:"), structured specs, and clean prose.
  */
 function parseCatalogText(rawText, fallbackName) {
   const text = (rawText || "").replace(/\r\n/g, "\n").trim();
@@ -181,8 +182,13 @@ function parseCatalogText(rawText, fallbackName) {
       title: fallbackName,
       headline: "",
       price: "",
+      priceNum: null,
       fabric: "",
+      bodyDesign: "",
+      pallu: "",
+      blouse: "",
       shades: "",
+      note: "",
       description: "",
     };
   }
@@ -206,17 +212,44 @@ function parseCatalogText(rawText, fallbackName) {
   };
 
   const headline = cleanLine(lines[0] || "");
-  const price = extractAfterColon(/price\s*:\s*(.+)/i);
-  const catalogueName = extractAfterColon(/catalog(?:ue)?\s*:\s*(.+)/i);
-  const fabric = extractAfterColon(/fabric\s*:\s*(.+)/i);
-  const shades = extractAfterColon(/(?:available\s*)?shades?\s*:\s*(.+)/i);
+  let price = extractAfterColon(/(?:wholesale\s*)?(?:price|rate)(?:\s*only)?\s*[:\-–]\s*(.+)/i);
+  if (!price) {
+    for (const line of lines) {
+      const m = cleanLine(line).match(/((?:₹|rs\.?)\s*\d[\d,]*(?:\s*\/-)?)/i);
+      if (m) {
+        price = m[1].trim();
+        break;
+      }
+    }
+  }
+
+  let priceNum = null;
+  if (price) {
+    const numMatch = price.replace(/,/g, "").match(/(\d{2,6})/);
+    if (numMatch) {
+      priceNum = parseInt(numMatch[1], 10);
+    }
+  }
+
+  const catalogueName = extractAfterColon(/catalog(?:ue)?\s*[:\-–]\s*(.+)/i);
+  const fabric = extractAfterColon(/fabric\s*[:\-–]\s*(.+)/i);
+  const bodyDesign = extractAfterColon(/body\s*design\s*[:\-–]\s*(.+)/i);
+  const pallu = extractAfterColon(/pallu\s*[:\-–]\s*(.+)/i);
+  const blouse = extractAfterColon(/blouse(?:\s*piece)?\s*[:\-–]\s*(.+)/i);
+  const shades = extractAfterColon(/(?:available\s*)?shades?\s*[:\-–]\s*(.+)/i);
+  const note = extractAfterColon(/note\s*[:\-–]\s*(.+)/i);
 
   return {
     title: catalogueName || fallbackName,
     headline,
     price,
+    priceNum,
     fabric,
+    bodyDesign,
+    pallu,
+    blouse,
     shades,
+    note,
     description: text,
   };
 }
@@ -557,8 +590,13 @@ async function main() {
         title: meta.title,
         headline: meta.headline,
         price: meta.price,
+        priceNum: meta.priceNum,
         fabric: meta.fabric,
+        bodyDesign: meta.bodyDesign,
+        pallu: meta.pallu,
+        blouse: meta.blouse,
         shades: meta.shades,
+        note: meta.note,
         description: meta.description,
         cover,
         colorCount: colors.length,

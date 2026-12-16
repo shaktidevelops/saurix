@@ -4,106 +4,185 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Saurashtra Sarees — Digital Catalog | Make Occasion Better</title>
-  <meta name="description" content="Explore the latest Model Shoot & Table Shoot saree catalogs from Saurashtra Sarees, Surat. Instant WhatsApp inquiry." />
+  <meta name="description" content="Explore curated Model Shoot & Table Shoot saree catalogs from Saurashtra Sarees, Surat. Instant WhatsApp inquiry." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Top Announcement Bar -->
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <span>✨ Direct from Surat Textile Hub • Fresh Model &amp; Table Shoots</span>
+      <span>💬 Wholesale &amp; Retail Inquiries: <a href="https://wa.me/919879471039" target="_blank" rel="noopener noreferrer">+91 98794 71039</a></span>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#" class="brand-link" aria-label="Saurashtra Sarees Home">
+      <a href="#" class="brand-link" id="homeLogoLink" aria-label="Saurashtra Sarees Home">
         <img src="assets/logo.jpg" alt="Saurashtra Sarees — Make Occasion Better" class="brand-logo" />
       </a>
+      <nav class="header-nav" aria-label="Quick Collections">
+        <button class="nav-pill active" data-nav-theme="all">All Catalogs</button>
+        <button class="nav-pill" data-nav-theme="model">Model Shoot</button>
+        <button class="nav-pill" data-nav-theme="table">Table Shoot</button>
+      </nav>
       <div class="header-actions">
-        <a
-          href="https://maps.app.goo.gl/Cd5GgxcKtJto6Hck8"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-outline"
-        >
+        <a href="https://maps.app.goo.gl/Cd5GgxcKtJto6Hck8" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
           📍 Surat Showroom
         </a>
-        <a
-          href="https://wa.me/919879471039?text=Hello%20Saurashtra%20Sarees%2C%20I%20would%20like%20to%20inquire%20about%20your%20saree%20catalogs."
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-whatsapp"
-        >
-          💬 Inquire on WhatsApp
+        <a href="https://wa.me/919879471039?text=Hello%20Saurashtra%20Sarees%2C%20I%20would%20like%20to%20inquire%20about%20your%20saree%20catalogs." target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">
+          💬 WhatsApp
         </a>
       </div>
     </div>
   </header>
 
-  <section class="hero-bar">
+  <!-- Hero Banner -->
+  <section class="hero-banner">
     <div class="container hero-inner">
-      <div>
-        <h1 class="hero-title">Curated Saree Catalogs</h1>
-        <p class="hero-subtitle">Browse Model Shoot &amp; Table Shoot collections — tap any design to zoom or inquire directly on WhatsApp.</p>
+      <div class="hero-copy">
+        <span class="hero-eyebrow">SAURASHTRA SAREES • SURAT</span>
+        <h1 class="hero-title">Curated Ethnic Saree Lookbook</h1>
+        <p class="hero-subtitle">Explore every shade, zari border, and pallu in crisp detail. Tap any catalog for color swatches, design numbers, and instant WhatsApp booking.</p>
+        <div class="hero-stats" id="heroStats">
+          <div class="stat-pill"><strong id="statCatalogs">—</strong> Catalogs</div>
+          <div class="stat-pill"><strong id="statPhotos">—</strong> Real Photos</div>
+          <div class="stat-pill"><strong>2</strong> Shoot Themes</div>
+        </div>
       </div>
-      <div class="sync-badge" id="syncStatus">Loading catalogs…</div>
+      <div class="hero-highlights">
+        <div class="highlight-card"><span>📸</span><div><strong>Real Shoot Photos</strong><small>Model &amp; Table clarity</small></div></div>
+        <div class="highlight-card"><span>🎨</span><div><strong>Shade-Wise Series</strong><small>101, 201, 301+ organized</small></div></div>
+        <div class="highlight-card"><span>⚡</span><div><strong>Direct Surat Dispatch</strong><small>Fast WhatsApp ordering</small></div></div>
+      </div>
     </div>
   </section>
 
-  <main class="container main-content">
-    <div class="toolbar">
+  <!-- Storefront Toolbar & Filters -->
+  <main class="container main-content" id="catalogStorefront">
+    <div class="filter-bar">
       <div class="theme-tabs" role="tablist" aria-label="Catalog Themes">
         <button class="tab-btn active" data-theme="all" role="tab" aria-selected="true">All Collections</button>
         <button class="tab-btn" data-theme="model" role="tab" aria-selected="false">Model Shoot</button>
         <button class="tab-btn" data-theme="table" role="tab" aria-selected="false">Table Shoot</button>
       </div>
-      <div class="search-wrap">
-        <input
-          type="search"
-          id="searchInput"
-          class="search-input"
-          placeholder="Search catalog, fabric, price…"
-          aria-label="Search catalogs"
-        />
+
+      <div class="filter-controls">
+        <select id="colorFilter" class="filter-select" aria-label="Filter by Color">
+          <option value="all">All Colors</option>
+        </select>
+        <select id="priceFilter" class="filter-select" aria-label="Filter by Price">
+          <option value="all">All Prices</option>
+          <option value="with-price">With Listed Price</option>
+          <option value="under-800">Under ₹800</option>
+          <option value="800-1200">₹800 – ₹1,200</option>
+          <option value="above-1200">₹1,200+</option>
+        </select>
+        <select id="sortSelect" class="filter-select" aria-label="Sort catalogs">
+          <option value="default">Sort: Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="name-asc">Name: A – Z</option>
+          <option value="colors-desc">Most Colors</option>
+        </select>
+        <div class="search-wrap">
+          <input type="search" id="searchInput" class="search-input" placeholder="Search catalog, fabric, shade…" aria-label="Search catalogs" />
+        </div>
       </div>
+    </div>
+
+    <div class="results-meta">
+      <span id="resultsCount">Loading catalogs…</span>
+      <button id="clearFiltersBtn" class="clear-btn hidden">Reset Filters ✕</button>
     </div>
 
     <div id="catalogGrid" class="catalog-grid"></div>
     <div id="emptyState" class="empty-state hidden">
-      <p>No matching catalogs found. Try clearing your search or switching themes.</p>
+      <h3>No matching catalogs found</h3>
+      <p>Try clearing your search or switching theme/color filters.</p>
+      <button id="emptyResetBtn" class="btn btn-outline">Show All Catalogs</button>
     </div>
   </main>
 
-  <!-- Catalog Detail Modal -->
-  <div id="catalogModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-backdrop" id="modalBackdrop"></div>
-    <div class="modal-card">
-      <button class="modal-close" id="modalClose" aria-label="Close catalog">&times;</button>
-      <div class="modal-header">
-        <div>
-          <span class="badge" id="modalThemeBadge">Model Shoot</span>
-          <h2 id="modalTitle" class="modal-title"></h2>
-          <p id="modalHeadline" class="modal-headline"></p>
-        </div>
-        <div class="modal-cta">
-          <span class="price-tag hidden" id="modalPrice"></span>
-          <a id="modalWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
-            💬 Inquire on WhatsApp
-          </a>
-        </div>
+  <!-- Amazon / Flipkart / Myntra-Style Product Details Page (Overlay View) -->
+  <section id="pdpView" class="pdp-view hidden" aria-label="Catalog Product Details">
+    <div class="container pdp-container">
+      <div class="pdp-topbar">
+        <button id="pdpBackBtn" class="btn btn-outline btn-sm">← Back to Catalogs</button>
+        <nav class="pdp-breadcrumb" id="pdpBreadcrumb"></nav>
       </div>
 
-      <div class="modal-body">
-        <details class="details-box" open>
-          <summary>Catalog Details &amp; Specifications</summary>
-          <pre id="modalDescription" class="description-pre"></pre>
-        </details>
+      <div class="pdp-layout">
+        <!-- Left Sticky Media Column -->
+        <div class="pdp-media">
+          <div class="pdp-main-stage" id="pdpMainStage">
+            <img id="pdpMainImg" src="" alt="" />
+            <span class="pdp-design-pill" id="pdpDesignPill">#101</span>
+            <button class="pdp-img-nav prev" id="pdpImgPrev" aria-label="Previous photo">&#10094;</button>
+            <button class="pdp-img-nav next" id="pdpImgNext" aria-label="Next photo">&#10095;</button>
+            <span class="pdp-zoom-hint">🔍 Click to Zoom</span>
+          </div>
+          <div class="pdp-thumbs" id="pdpThumbs"></div>
+        </div>
 
-        <div class="color-tabs" id="colorTabs"></div>
-        <div class="gallery-grid" id="galleryGrid"></div>
+        <!-- Right Details & Buy Box Column -->
+        <div class="pdp-info">
+          <div class="pdp-badges">
+            <span class="badge" id="pdpThemeBadge">Model Shoot</span>
+            <span class="pdp-stock-pill">● In Stock • Ready to Dispatch</span>
+          </div>
+
+          <h1 id="pdpTitle" class="pdp-title"></h1>
+          <p id="pdpHeadline" class="pdp-headline"></p>
+
+          <div class="pdp-price-box">
+            <div class="pdp-price-row">
+              <span class="pdp-price-value" id="pdpPrice"></span>
+              <span class="pdp-price-note" id="pdpPriceNote">Inclusive of catalog quality assurance • Surat Direct</span>
+            </div>
+          </div>
+
+          <div class="pdp-section">
+            <div class="pdp-section-label">Select Color Shade: <strong id="pdpActiveColorLabel">All</strong></div>
+            <div class="pdp-color-swatches" id="pdpColorSwatches"></div>
+          </div>
+
+          <div class="pdp-section">
+            <div class="pdp-section-label">Design Numbers in View:</div>
+            <div class="pdp-design-chips" id="pdpDesignChips"></div>
+          </div>
+
+          <div class="pdp-cta-row">
+            <a id="pdpWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-lg">
+              💬 Inquire on WhatsApp (+91 98794 71039)
+            </a>
+            <button id="pdpShareBtn" class="btn btn-outline btn-lg" type="button">
+              🔗 Copy Link
+            </button>
+          </div>
+
+          <!-- Structured Specifications Table -->
+          <div class="pdp-specs-card">
+            <h3>Product Specifications</h3>
+            <table class="pdp-specs-table" id="pdpSpecsTable"></table>
+          </div>
+
+          <!-- Arranged Description -->
+          <div class="pdp-desc-card" id="pdpDescCard">
+            <h3>About This Saree Collection</h3>
+            <div id="pdpDescriptionBody" class="pdp-description-body"></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- Full-Screen Zoom Lightbox -->
-  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Image Zoom">
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Full-Screen Image Zoom">
     <button class="lightbox-close" id="lightboxClose" aria-label="Close zoom">&times;</button>
     <button class="lightbox-nav prev" id="lightboxPrev" aria-label="Previous image">&#10094;</button>
     <div class="lightbox-stage">
@@ -118,23 +197,29 @@
     <button class="lightbox-nav next" id="lightboxNext" aria-label="Next image">&#10095;</button>
   </div>
 
+  <!-- Rich Footer -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <strong>Saurashtra Sarees</strong> — <em>Make Occasion Better</em>
-        <p class="footer-address">
-          A-1001, Rajhans Fabrizo, Near Polaris Textile City, BRTS Road, Magob, Surat, Gujarat – 395010
-        </p>
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <img src="assets/logo.jpg" alt="Saurashtra Sarees" class="footer-logo" />
+        <p>Celebrating timeless Indian drapes—direct from Surat's premier textile hub with curated Model &amp; Table shoot catalogs.</p>
       </div>
-      <div class="footer-links">
-        <a href="https://maps.app.goo.gl/Cd5GgxcKtJto6Hck8" target="_blank" rel="noopener noreferrer">View on Google Maps ↗</a>
-        <span>•</span>
-        <a href="https://wa.me/919879471039" target="_blank" rel="noopener noreferrer">WhatsApp: +91 98794 71039</a>
-        <span>•</span>
-        <a href="https://www.saurashtrasarees.com" target="_blank" rel="noopener noreferrer">www.saurashtrasarees.com</a>
+      <div class="footer-col">
+        <h4>Surat Showroom</h4>
+        <p>A-1001, Rajhans Fabrizo, Near Polaris Textile City, BRTS Road, Magob, Surat, Gujarat – 395010</p>
+        <a href="https://maps.app.goo.gl/Cd5GgxcKtJto6Hck8" target="_blank" rel="noopener noreferrer" class="footer-link">📍 Open in Google Maps ↗</a>
       </div>
-      <div class="footer-credit">
-        Powered by <strong>Saurix</strong> • Engineered by <strong>Shakti Develops</strong>
+      <div class="footer-col">
+        <h4>Connect &amp; Orders</h4>
+        <a href="https://wa.me/919879471039" target="_blank" rel="noopener noreferrer" class="footer-link">💬 WhatsApp: +91 98794 71039</a>
+        <a href="https://www.saurashtrasarees.com" target="_blank" rel="noopener noreferrer" class="footer-link">🌐 www.saurashtrasarees.com</a>
+        <a href="https://cat.saurashtrasarees.com" class="footer-link">📖 cat.saurashtrasarees.com</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>© Saurashtra Sarees — Make Occasion Better</span>
+        <span>Powered by <strong>Saurix</strong> • Engineered by <strong>Shakti Develops</strong></span>
       </div>
     </div>
   </footer>
