@@ -41,7 +41,7 @@ function buildWhatsappUrl(catalog, designCode = null) {
     `Hello Saurashtra Sarees,`,
     `I would like to inquire about:`,
     `• Catalog: ${catalog.title}`,
-    `• Shoot: ${catalog.themeLabel}`,
+    `• Shoot: ${catalog.shootShort || catalog.themeLabel}`,
   ];
   if (designCode) parts.push(`• Design No: ${designCode}`);
   if (catalog.price) parts.push(`• Price: ${catalog.price}`);
@@ -83,7 +83,7 @@ function renderCatalogGrid() {
     card.innerHTML = `
       <div class="card-thumb-wrap">
         <img class="card-thumb" src="${cat.cover}" alt="${cat.title}" loading="lazy" />
-        <span class="badge card-theme ${cat.theme === "table-shoot" ? "badge-table" : ""}">
+        <span class="badge card-theme ${cat.theme === "table" ? "badge-table" : ""}">
           ${cat.themeLabel}
         </span>
       </div>
@@ -106,7 +106,7 @@ function openCatalogModal(cat) {
   state.activeColorIndex = "all";
 
   els.modalThemeBadge.textContent = cat.themeLabel;
-  els.modalThemeBadge.className = `badge ${cat.theme === "table-shoot" ? "badge-table" : ""}`;
+  els.modalThemeBadge.className = `badge ${cat.theme === "table" ? "badge-table" : ""}`;
   els.modalTitle.textContent = cat.title;
   els.modalHeadline.textContent = cat.headline || "";
 

@@ -5,14 +5,16 @@ import sharp from "sharp";
 
 const THEMES = [
   {
-    id: "model-shoot",
+    id: "model",
     label: "Model Shoot",
+    shortLabel: "Model",
     driveFolderId: process.env.MODEL_SHOOT_FOLDER_ID || "1imx6WnUPZ7xGPNASF0O06B9vDPi_5wok",
     localDirName: "Model Shoot",
   },
   {
-    id: "table-shoot",
+    id: "table",
     label: "Table Shoot",
+    shortLabel: "Table",
     driveFolderId: process.env.TABLE_SHOOT_FOLDER_ID || "1uR2r5PiMLv6ZUKLrCPn1vgw-bAwBquqw",
     localDirName: "Table Shoot",
   },
@@ -549,6 +551,7 @@ async function main() {
         id: `${theme.id}--${slug}`,
         theme: theme.id,
         themeLabel: theme.label,
+        shootShort: theme.shortLabel,
         slug,
         folderName: folder.name,
         title: meta.title,
