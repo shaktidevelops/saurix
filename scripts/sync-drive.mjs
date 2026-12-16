@@ -213,7 +213,12 @@ function parseCatalogText(rawText, fallbackName) {
 
   const headline = cleanLine(lines[0] || "");
   let price = extractAfterColon(/(?:wholesale\s*)?(?:price|rate)(?:\s*only)?\s*[:\-–]\s*(.+)/i);
-  if (!price) {
+  if (price) {
+    const cleanPriceMatch = price.match(/((?:₹|rs\.?)\s*\d[\d,]*(?:\s*\/-)?|\d[\d,]*(?:\s*\/-))/i);
+    if (cleanPriceMatch) {
+      price = cleanPriceMatch[1].replace(/\s+/g, " ").trim();
+    }
+  } else {
     for (const line of lines) {
       const m = cleanLine(line).match(/((?:₹|rs\.?)\s*\d[\d,]*(?:\s*\/-)?)/i);
       if (m) {
