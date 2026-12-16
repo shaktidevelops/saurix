@@ -166,7 +166,7 @@ function toggleFavorite(catId) {
   saveLS("saurix_favs_v1", [...state.favorites]);
   els.savedCount.textContent = state.favorites.size;
   if (state.activeCatalog && state.activeCatalog.id === catId) {
-    els.pdpFavBtn.textContent = state.favorites.has(catId) ? "❤️" : "🤍";
+    els.pdpFavBtn.textContent = state.favorites.has(catId) ? "❤️ Saved" : "🤍 Save";
   }
   renderCatalogGrid();
 }
@@ -430,7 +430,7 @@ function openPDP(cat, pushHistory = true) {
   els.pdpThemeBadge.textContent = cat.themeLabel;
   els.pdpThemeBadge.className = `badge ${cat.theme === "table" ? "badge-table" : ""}`;
   els.pdpTitle.textContent = cat.title;
-  els.pdpFavBtn.textContent = state.favorites.has(cat.id) ? "❤️" : "🤍";
+  els.pdpFavBtn.textContent = state.favorites.has(cat.id) ? "❤️ Saved" : "🤍 Save";
   els.pdpHeadline.textContent = cat.headline && cat.headline !== cat.title ? cat.headline : "";
 
   // Cross-link to sibling theme (Model <-> Table)
@@ -828,9 +828,9 @@ els.pdpShareBtn.addEventListener("click", async () => {
   }
   try {
     await navigator.clipboard.writeText(shareUrl);
-    els.pdpShareBtn.textContent = "✓ Link Copied!";
+    els.pdpShareBtn.textContent = "✓ Copied!";
     setTimeout(() => {
-      els.pdpShareBtn.textContent = "📤 Share Catalog";
+      els.pdpShareBtn.textContent = "📤 Share";
     }, 1800);
   } catch {
     // Ignore

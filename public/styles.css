@@ -529,13 +529,22 @@ body {
 .pdp-topbar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+
+.pdp-topbar-left,
+.pdp-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .pdp-breadcrumb {
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   color: var(--muted);
 }
 
@@ -545,7 +554,7 @@ body {
 
 .pdp-layout {
   display: grid;
-  grid-template-columns: minmax(380px, 1.25fr) minmax(320px, 0.85fr);
+  grid-template-columns: minmax(340px, 520px) 1fr;
   gap: 28px;
   align-items: start;
 }
@@ -563,6 +572,8 @@ body {
 .pdp-main-stage {
   position: relative;
   aspect-ratio: 3 / 4;
+  max-height: 72vh;
+  margin: 0 auto;
   border-radius: 12px;
   overflow: hidden;
   background: #f1ebe2;
@@ -1507,10 +1518,9 @@ body {
 }
 
 .pdp-color-bar {
-  border-left: 1px dashed #d8c7af;
-  padding-left: 22px;
-  min-width: 300px;
-  max-width: 520px;
+  border-top: 1px dashed #d8c7af;
+  border-bottom: 1px dashed #d8c7af;
+  padding: 12px 0;
 }
 
 .pdp-color-bar .pdp-section-label {
@@ -1518,9 +1528,9 @@ body {
 }
 
 .pdp-color-bar .pdp-color-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px;
 }
 
 .pdp-color-bar .tab-btn {
