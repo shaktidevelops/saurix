@@ -64,7 +64,7 @@ jobs:
           path: ./public
 
       - name: Send Nightly Email Report to shaktidevelops@gmail.com
-        if: ${{ env.HAS_MAIL_SECRET == 'true' && hashFiles('sync-report.txt') != '' }}
+        if: ${{ github.event_name == 'schedule' && env.HAS_MAIL_SECRET == 'true' && hashFiles('sync-report.txt') != '' }}
         env:
           HAS_MAIL_SECRET: ${{ secrets.GMAIL_APP_PASSWORD != '' }}
         uses: dawidd6/action-send-mail@v3
