@@ -129,16 +129,26 @@ function parseCatalogText(rawText, fallbackName) {
 }
 
 /**
- * Groups images into cover (000) and color series (101.. -> Color 1, 201.. -> Color 2, etc.).
+ * Groups images into cover (000) and color series:
+ * - 3/4-digit series (101..1401): grouped by hundreds (1xx -> Color 1, 2xx -> Color 2, etc.)
+ * - 2-digit series (01..64, e.g. Mohini-Vol-3/4): grouped by tens (0x -> Color 1, 1x -> Color 2, etc.)
+ * Also extracts optional color/part labels from filenames like 101_Purple or 01_TBlue.
  */
 function organizeImages(images) {
   let cover = null;
   const colorMap = new Map();
+  const colorNameMap = new Map();
   const other = [];
 
   const sorted = [...images].sort((a, b) =>
     a.baseName.localeCompare(b.baseName, undefined, { numeric: true })
   );
+
+  // Detect if this catalog uses 2-digit tens grouping (e.g. Mohini-Vol-3 / Mohini-Vol-4)
+  const hasHundreds = sorted.some((img) => {
+    const m = img.baseName.match(/^(\d+)/);
+    return m && parseInt(m[1], 10) >= 100;
+  });
 
   for (const img of sorted) {
     if (/^0+$/.test(img.baseName)) {
@@ -146,13 +156,20 @@ function organizeImages(images) {
       continue;
     }
 
-    const numMatch = img.baseName.match(/^(\d+)/);
+    const numMatch = img.baseName.match(/^(\d+)(?:_(.+))?$/);
     if (numMatch) {
       const num = parseInt(numMatch[1], 10);
-      const colorGroup = Math.floor(num / 100);
+      const suffixLabel = numMatch[2] ? numMatch[2].replace(/_/g, " ").trim() : "";
+      const colorGroup = hasHundreds
+        ? Math.floor(num / 100)
+        : Math.floor(num / 10) + 1;
+
       if (colorGroup >= 1) {
         if (!colorMap.has(colorGroup)) {
           colorMap.set(colorGroup, []);
+        }
+        if (suffixLabel && !colorNameMap.has(colorGroup)) {
+          colorNameMap.set(colorGroup, suffixLabel);
         }
         colorMap.get(colorGroup).push({
           code: img.baseName,
@@ -167,11 +184,14 @@ function organizeImages(images) {
 
   const colors = [...colorMap.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([groupNum, items]) => ({
-      colorIndex: groupNum,
-      label: `Color ${groupNum}`,
-      items,
-    }));
+    .map(([groupNum, items]) => {
+      const nameHint = colorNameMap.get(groupNum);
+      return {
+        colorIndex: groupNum,
+        label: nameHint ? `Color ${groupNum} • ${nameHint}` : `Color ${groupNum}`,
+        items,
+      };
+    });
 
   if (other.length > 0) {
     colors.push({
