@@ -20,7 +20,7 @@
 ![Engineered By](https://img.shields.io/badge/Engineered%20By-Shakti%20Develops-c69749?style=for-the-badge&logo=sparkles&logoColor=white)
 ![WhatsApp](https://img.shields.io/badge/WhatsApp-%2B91%2098794%2071039-1b8f48?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![Image Size](https://img.shields.io/badge/WebP%20Target-%3C%20300%20KB-0ea5e9?style=for-the-badge&logo=webp&logoColor=white)
-![Deploy](https://img.shields.io/badge/Hostinger-FTPS%20Auto%20Deploy-673de6?style=for-the-badge&logo=githubactions&logoColor=white)
+![Deploy](https://img.shields.io/badge/GitHub%20Pages-Auto%20Deploy-673de6?style=for-the-badge&logo=githubactions&logoColor=white)
 
 </div>
 
@@ -60,32 +60,31 @@ Just drop raw 2–10 MB saree photos and a `.txt` description into **Google Driv
 
 ---
 
-## ⚡ 1-Click "Sync Now" & Auto-Deploy (GitHub Actions)
+## ⚡ 1-Click "Sync Now" & Auto-Deploy (GitHub Pages)
 
-1. Go to your GitHub repository → **Actions** tab → **Sync Drive & Deploy to Hostinger**.
+1. Go to **`https://github.com/shaktidevelops/saurix`** → **Actions** tab → **Sync Drive & Deploy to GitHub Pages**.
 2. Click **"Run workflow"** → **Run workflow** for an instant **1-click Sync Now**.
 3. It also runs automatically every **30 minutes**.
 
-### Required GitHub Repository Secrets
-Add these under **Settings → Secrets and variables → Actions**:
+### Required GitHub Repository Secret
+Add this under **Settings → Secrets and variables → Actions**:
 
 | Secret Name | Value |
 | :--- | :--- |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Full JSON key of a Google Cloud Service Account with **Viewer** access to `Portal Sellers` |
-| `FTP_SERVER` | Your Hostinger FTP hostname (e.g. `ftp.saurashtrasarees.com` or IP from hPanel → FTP Accounts) |
-| `FTP_USERNAME` | Hostinger FTP username for `cat.saurashtrasarees.com` |
-| `FTP_PASSWORD` | Hostinger FTP password |
-| `FTP_SERVER_DIR` | Target directory on Hostinger (e.g. `/` if FTP account is rooted at `public_html/cat/`, or `/public_html/cat/`) |
 
 ---
 
-## 🔒 Enable Free SSL on Hostinger (No Cloudflare)
+## 🔒 Connect `cat.saurashtrasarees.com` & Free SSL (No Cloudflare)
 
-1. Log in to **Hostinger hPanel** → **Domains** → **Subdomains**.
-2. Create subdomain **`cat`** for `saurashtrasarees.com` (points to `public_html/cat`).
-3. Go to **Security → SSL** in hPanel.
-4. Select **`cat.saurashtrasarees.com`** and click **Install SSL** (Lifetime Free Let's Encrypt SSL).
-5. Turn ON **Force HTTPS** in hPanel → **SSL** so all `http://` visitors redirect to `https://cat.saurashtrasarees.com`.
+1. In **Hostinger** → **Domains** → `saurashtrasarees.com` → **DNS / Nameservers** → **DNS Records**, add:
+   - **Type:** `CNAME`
+   - **Name:** `cat`
+   - **Target:** `shaktidevelops.github.io`
+2. In **GitHub** (`shaktidevelops/saurix`) → **Settings → Pages**:
+   - **Source:** `GitHub Actions`
+   - **Custom domain:** `cat.saurashtrasarees.com` (auto-loaded from `public/CNAME`)
+   - Check **Enforce HTTPS** once DNS propagates (Free automatic SSL, no Cloudflare needed).
 
 ---
 
