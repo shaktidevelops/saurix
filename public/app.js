@@ -71,6 +71,15 @@ function renderCatalogGrid() {
   for (const cat of filtered) {
     const card = document.createElement("article");
     card.className = "catalog-card";
+    const swatchDots = (cat.colors || [])
+      .filter((c) => c.colorHex)
+      .slice(0, 8)
+      .map(
+        (c) =>
+          `<span class="swatch-dot" style="background:${c.colorHex}" title="${c.label}"></span>`
+      )
+      .join("");
+
     card.innerHTML = `
       <div class="card-thumb-wrap">
         <img class="card-thumb" src="${cat.cover}" alt="${cat.title}" loading="lazy" />
@@ -80,6 +89,7 @@ function renderCatalogGrid() {
       </div>
       <div class="card-body">
         <h3 class="card-title">${cat.title}</h3>
+        ${swatchDots ? `<div class="card-swatches">${swatchDots}</div>` : ""}
         <div class="card-meta">
           <span>${cat.colorCount} Colors • ${cat.imageCount} Photos</span>
           ${cat.price ? `<span class="price-tag">${cat.price}</span>` : ""}
@@ -125,10 +135,14 @@ function renderColorTabs() {
   const cat = state.activeCatalog;
   els.colorTabs.innerHTML = "";
 
-  const makeTab = (label, value) => {
+  const makeTab = (label, value, hex = "") => {
     const btn = document.createElement("button");
     btn.className = `tab-btn ${state.activeColorIndex === value ? "active" : ""}`;
-    btn.textContent = label;
+    if (hex) {
+      btn.innerHTML = `<span class="swatch-dot" style="background:${hex}"></span> ${label}`;
+    } else {
+      btn.textContent = label;
+    }
     btn.addEventListener("click", () => {
       state.activeColorIndex = value;
       renderColorTabs();
@@ -139,7 +153,9 @@ function renderColorTabs() {
 
   els.colorTabs.appendChild(makeTab(`All (${cat.imageCount})`, "all"));
   for (const color of cat.colors) {
-    els.colorTabs.appendChild(makeTab(`${color.label} (${color.items.length})`, color.colorIndex));
+    els.colorTabs.appendChild(
+      makeTab(`${color.label} (${color.items.length})`, color.colorIndex, color.colorHex || "")
+    );
   }
 }
 

@@ -178,6 +178,9 @@ body {
 }
 
 .tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 9px 18px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -187,6 +190,22 @@ body {
   font-size: 0.9rem;
   cursor: pointer;
   transition: all 0.15s ease;
+}
+
+.swatch-dot {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
+}
+
+.card-swatches {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .tab-btn.active {

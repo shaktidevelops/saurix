@@ -22,6 +22,97 @@ const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 const MAX_BYTES = 290 * 1024; // Strictly under 300 KB for both thumbnail & full-screen zoom
 const MAX_DIM = 1400;
 
+const SAREE_PALETTE = [
+  { name: "Maroon", hex: "#7A1C24", rgb: [122, 28, 36] },
+  { name: "Wine", hex: "#5C1B33", rgb: [92, 27, 51] },
+  { name: "Crimson Red", hex: "#B91C1C", rgb: [185, 28, 28] },
+  { name: "Rani Pink", hex: "#C81D77", rgb: [200, 29, 119] },
+  { name: "Baby Pink", hex: "#F4A4C0", rgb: [244, 164, 192] },
+  { name: "Peach", hex: "#F3A683", rgb: [243, 166, 131] },
+  { name: "Coral", hex: "#E66767", rgb: [230, 103, 103] },
+  { name: "Orange", hex: "#E67E22", rgb: [230, 126, 34] },
+  { name: "Rust", hex: "#A04020", rgb: [160, 64, 32] },
+  { name: "Mustard", hex: "#D4A017", rgb: [212, 160, 23] },
+  { name: "Haldi Yellow", hex: "#F4C430", rgb: [244, 196, 48] },
+  { name: "Gold", hex: "#C69749", rgb: [198, 151, 73] },
+  { name: "Mehendi", hex: "#6E7B3B", rgb: [110, 123, 59] },
+  { name: "Parrot Green", hex: "#58B149", rgb: [88, 177, 73] },
+  { name: "Bottle Green", hex: "#145A32", rgb: [20, 90, 50] },
+  { name: "Pista Green", hex: "#A3C9A8", rgb: [163, 201, 168] },
+  { name: "Teal", hex: "#0E7490", rgb: [14, 116, 144] },
+  { name: "Rama Green", hex: "#138D75", rgb: [19, 141, 117] },
+  { name: "Sky Blue", hex: "#60A5FA", rgb: [96, 165, 250] },
+  { name: "Royal Blue", hex: "#1D4ED8", rgb: [29, 78, 216] },
+  { name: "Navy Blue", hex: "#1E2952", rgb: [30, 41, 82] },
+  { name: "Lavender", hex: "#B59AD8", rgb: [181, 154, 216] },
+  { name: "Purple", hex: "#6B21A8", rgb: [107, 33, 168] },
+  { name: "Beige", hex: "#D6C5B3", rgb: [214, 197, 179] },
+  { name: "Ivory", hex: "#EFE8DC", rgb: [239, 232, 220] },
+  { name: "Brown", hex: "#6F4E37", rgb: [111, 78, 55] },
+  { name: "Grey", hex: "#7F8C8D", rgb: [127, 140, 141] },
+  { name: "Black", hex: "#1F1D1C", rgb: [31, 29, 28] },
+];
+
+function rgbToLab(r, g, b) {
+  const srgb = [r, g, b].map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  const x = (srgb[0] * 0.4124 + srgb[1] * 0.3576 + srgb[2] * 0.1805) / 0.95047;
+  const y = (srgb[0] * 0.2126 + srgb[1] * 0.7152 + srgb[2] * 0.0722) / 1.0;
+  const z = (srgb[0] * 0.0193 + srgb[1] * 0.1192 + srgb[2] * 0.9505) / 1.08883;
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const fx = f(x);
+  const fy = f(y);
+  const fz = f(z);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+const PALETTE_LAB = SAREE_PALETTE.map((c) => ({
+  ...c,
+  lab: rgbToLab(c.rgb[0], c.rgb[1], c.rgb[2]),
+}));
+
+/**
+ * Samples the center-lower saree region and maps dominant RGB -> CIE L*a*b* -> closest saree shade.
+ */
+async function detectSareeColor(imageBuffer) {
+  try {
+    const meta = await sharp(imageBuffer).metadata();
+    const w = meta.width || 400;
+    const h = meta.height || 400;
+    const left = Math.floor(w * 0.25);
+    const top = Math.floor(h * 0.3);
+    const width = Math.max(10, Math.floor(w * 0.5));
+    const height = Math.max(10, Math.floor(h * 0.45));
+
+    const stats = await sharp(imageBuffer)
+      .extract({ left, top, width, height })
+      .resize(24, 24, { fit: "fill" })
+      .stats();
+
+    const { r, g, b } = stats.dominant;
+    const targetLab = rgbToLab(r, g, b);
+
+    let best = PALETTE_LAB[0];
+    let bestDist = Infinity;
+    for (const candidate of PALETTE_LAB) {
+      const dl = targetLab[0] - candidate.lab[0];
+      const da = targetLab[1] - candidate.lab[1];
+      const db = targetLab[2] - candidate.lab[2];
+      const dist = dl * dl + da * da + db * db;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = candidate;
+      }
+    }
+
+    return { colorName: best.name, colorHex: best.hex };
+  } catch {
+    return { colorName: "", colorHex: "" };
+  }
+}
+
 const ROOT_DIR = process.cwd();
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const CATALOGS_OUT_DIR = path.join(PUBLIC_DIR, "catalogs");
@@ -169,7 +260,9 @@ function organizeImages(images) {
           colorMap.set(colorGroup, []);
         }
         if (suffixLabel && !colorNameMap.has(colorGroup)) {
-          colorNameMap.set(colorGroup, suffixLabel);
+          colorNameMap.set(colorGroup, { name: suffixLabel, hex: img.colorHex || "" });
+        } else if (img.colorName && !colorNameMap.has(colorGroup)) {
+          colorNameMap.set(colorGroup, { name: img.colorName, hex: img.colorHex || "" });
         }
         colorMap.get(colorGroup).push({
           code: img.baseName,
@@ -185,10 +278,12 @@ function organizeImages(images) {
   const colors = [...colorMap.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([groupNum, items]) => {
-      const nameHint = colorNameMap.get(groupNum);
+      const hint = colorNameMap.get(groupNum);
       return {
         colorIndex: groupNum,
-        label: nameHint ? `Color ${groupNum} • ${nameHint}` : `Color ${groupNum}`,
+        colorName: hint ? hint.name : "",
+        colorHex: hint ? hint.hex : "",
+        label: hint && hint.name ? `Color ${groupNum} • ${hint.name}` : `Color ${groupNum}`,
         items,
       };
     });
@@ -406,25 +501,38 @@ async function main() {
           prev.modifiedTime === imgFile.modifiedTime &&
           prev.md5Checksum === imgFile.md5Checksum;
 
+        let colorInfo =
+          isUnchanged && prev.colorName
+            ? { colorName: prev.colorName, colorHex: prev.colorHex || "" }
+            : null;
+
         if (!isUnchanged) {
           const rawBuf = isLocal
             ? await fs.readFile(imgFile.id)
             : await downloadDriveFile(drive, imgFile.id);
           const webpBuf = await compressToWebp(rawBuf);
           await fs.writeFile(outFilePath, webpBuf);
+          colorInfo = await detectSareeColor(webpBuf);
           console.log(
-            `  [compressed] ${theme.id}/${slug}/${outFileName} -> ${(webpBuf.length / 1024).toFixed(1)} KB`
+            `  [compressed] ${theme.id}/${slug}/${outFileName} -> ${(webpBuf.length / 1024).toFixed(1)} KB (${colorInfo.colorName || "n/a"})`
           );
+        } else if (!colorInfo) {
+          const existingBuf = await fs.readFile(outFilePath);
+          colorInfo = await detectSareeColor(existingBuf);
         }
 
         nextState[stateKey] = {
           modifiedTime: imgFile.modifiedTime,
           md5Checksum: imgFile.md5Checksum,
+          colorName: colorInfo.colorName,
+          colorHex: colorInfo.colorHex,
         };
 
         processedImages.push({
           baseName,
           url: `catalogs/${theme.id}/${slug}/${outFileName}`,
+          colorName: colorInfo.colorName,
+          colorHex: colorInfo.colorHex,
         });
       }
 
