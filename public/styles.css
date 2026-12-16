@@ -278,6 +278,17 @@ body {
   box-shadow: var(--shadow);
 }
 
+.filter-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-filter-toggle {
+  display: none;
+}
+
 .theme-tabs {
   display: flex;
   gap: 8px;
@@ -892,6 +903,10 @@ body {
   flex-wrap: wrap;
 }
 
+.pdp-mobile-bar {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .hero-inner,
   .pdp-layout,
@@ -906,11 +921,229 @@ body {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+  .container {
+    padding: 0 12px;
+  }
+  .top-strip,
+  .hero-highlights,
+  .hero-subtitle {
+    display: none;
+  }
+  .header-inner {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
   .brand-logo {
-    height: 42px;
+    height: 38px;
+  }
+  .header-actions .btn {
+    padding: 6px 11px;
+    font-size: 0.78rem;
+  }
+  .hero-banner {
+    padding: 14px 0;
+  }
+  .hero-eyebrow {
+    font-size: 0.68rem;
+    margin-bottom: 2px;
+  }
+  .hero-title {
+    font-size: 1.45rem;
+  }
+  .hero-stats {
+    margin-top: 8px;
+    gap: 6px;
+  }
+  .stat-pill {
+    padding: 4px 10px;
+    font-size: 0.75rem;
+  }
+  .main-content {
+    padding-top: 12px;
+    padding-bottom: 32px;
+  }
+  .filter-bar {
+    padding: 10px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .filter-top-row {
+    width: 100%;
+  }
+  .theme-tabs {
+    flex: 1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .theme-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-btn {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .mobile-filter-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .filter-controls {
+    display: none;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .filter-controls.open {
+    display: grid;
+  }
+  .filter-controls .search-wrap {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .filter-select,
+  .search-input {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+  }
+  .results-meta {
+    margin: 10px 2px;
+    font-size: 0.78rem;
+  }
+
+  /* 2-Column Myntra-Style Mobile Grid */
+  .catalog-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .catalog-card {
+    border-radius: 10px;
+  }
+  .card-theme {
+    top: 6px;
+    left: 6px;
+    font-size: 0.62rem;
+    padding: 3px 7px;
+  }
+  .card-body {
+    padding: 8px 9px 10px;
+    gap: 4px;
+  }
+  .card-title {
+    font-size: 1.02rem;
+  }
+  .card-fabric {
+    font-size: 0.72rem;
+  }
+  .swatch-dot {
+    width: 10px;
+    height: 10px;
+  }
+  .card-meta {
+    font-size: 0.72rem;
+    padding-top: 6px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .price-tag {
+    font-size: 0.72rem;
+    padding: 2px 7px;
+  }
+
+  /* Mobile Full-Bleed PDP + Sticky Bottom Bar */
+  .pdp-view {
+    padding: 10px 0 84px;
+  }
+  .pdp-topbar {
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .pdp-breadcrumb {
+    font-size: 0.76rem;
+  }
+  .pdp-layout {
+    gap: 14px;
+  }
+  .pdp-media {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    margin: 0 -12px;
+    box-shadow: none;
+    background: transparent;
+  }
+  .pdp-main-stage {
+    border-radius: 0;
+    max-height: 70vh;
+  }
+  .pdp-thumbs {
+    padding: 10px 12px 0;
+  }
+  .pdp-thumb-btn {
+    width: 56px;
+    height: 74px;
   }
   .pdp-info {
-    padding: 18px 16px;
+    padding: 16px 14px;
+    gap: 14px;
+    border-radius: 12px;
+  }
+  .pdp-title {
+    font-size: 1.55rem;
+  }
+  .pdp-price-box {
+    padding: 10px 14px;
+  }
+  .pdp-price-value {
+    font-size: 1.3rem;
+  }
+  .pdp-cta-row {
+    display: none;
+  }
+  .pdp-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.1);
+  }
+  .pdp-mobile-price small {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .pdp-mobile-price strong {
+    font-size: 1.05rem;
+    color: var(--maroon-dark);
+  }
+  .pdp-mobile-bar .btn-whatsapp {
+    flex: 1;
+    padding: 11px 14px;
+    font-size: 0.88rem;
+  }
+
+  /* Compact Mobile Footer */
+  .footer-grid {
+    gap: 16px;
+    padding-top: 20px;
+    padding-bottom: 18px;
+  }
+  .footer-logo {
+    height: 36px;
+  }
+  .footer-bottom {
+    font-size: 0.74rem;
+    padding: 10px 0;
   }
 }

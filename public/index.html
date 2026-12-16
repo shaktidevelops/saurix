@@ -65,13 +65,18 @@
   <!-- Storefront Toolbar & Filters -->
   <main class="container main-content" id="catalogStorefront">
     <div class="filter-bar">
-      <div class="theme-tabs" role="tablist" aria-label="Catalog Themes">
-        <button class="tab-btn active" data-theme="all" role="tab" aria-selected="true">All Collections</button>
-        <button class="tab-btn" data-theme="model" role="tab" aria-selected="false">Model Shoot</button>
-        <button class="tab-btn" data-theme="table" role="tab" aria-selected="false">Table Shoot</button>
+      <div class="filter-top-row">
+        <div class="theme-tabs" role="tablist" aria-label="Catalog Themes">
+          <button class="tab-btn active" data-theme="all" role="tab" aria-selected="true">All</button>
+          <button class="tab-btn" data-theme="model" role="tab" aria-selected="false">Model Shoot</button>
+          <button class="tab-btn" data-theme="table" role="tab" aria-selected="false">Table Shoot</button>
+        </div>
+        <button id="mobileFilterToggle" class="btn btn-outline btn-sm mobile-filter-toggle" type="button" aria-expanded="false">
+          ⚙ Filters
+        </button>
       </div>
 
-      <div class="filter-controls">
+      <div class="filter-controls" id="filterControls">
         <select id="colorFilter" class="filter-select" aria-label="Filter by Color">
           <option value="all">All Colors</option>
         </select>
@@ -178,6 +183,17 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Mobile Sticky Bottom Action Bar -->
+    <div class="pdp-mobile-bar" id="pdpMobileBar">
+      <div class="pdp-mobile-price">
+        <small>Catalog Rate</small>
+        <strong id="pdpMobilePriceValue">Rate on Inquiry</strong>
+      </div>
+      <a id="pdpMobileWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+        💬 Inquire on WhatsApp
+      </a>
     </div>
   </section>
 

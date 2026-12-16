@@ -25,6 +25,8 @@ const els = {
   colorFilter: document.getElementById("colorFilter"),
   priceFilter: document.getElementById("priceFilter"),
   sortSelect: document.getElementById("sortSelect"),
+  mobileFilterToggle: document.getElementById("mobileFilterToggle"),
+  filterControls: document.getElementById("filterControls"),
   themeTabs: document.querySelectorAll(".theme-tabs .tab-btn"),
   navPills: document.querySelectorAll(".header-nav .nav-pill"),
   homeLogoLink: document.getElementById("homeLogoLink"),
@@ -47,6 +49,8 @@ const els = {
   pdpColorSwatches: document.getElementById("pdpColorSwatches"),
   pdpDesignChips: document.getElementById("pdpDesignChips"),
   pdpWhatsappBtn: document.getElementById("pdpWhatsappBtn"),
+  pdpMobilePriceValue: document.getElementById("pdpMobilePriceValue"),
+  pdpMobileWhatsappBtn: document.getElementById("pdpMobileWhatsappBtn"),
   pdpShareBtn: document.getElementById("pdpShareBtn"),
   pdpSpecsTable: document.getElementById("pdpSpecsTable"),
   pdpDescCard: document.getElementById("pdpDescCard"),
@@ -224,9 +228,11 @@ function openPDP(cat) {
 
   if (cat.price) {
     els.pdpPrice.textContent = cat.price;
+    els.pdpMobilePriceValue.textContent = cat.price;
     els.pdpPriceNote.textContent = "Wholesale / Direct Surat Rate • Inquire on WhatsApp for bulk orders";
   } else {
     els.pdpPrice.textContent = "Rate on Inquiry";
+    els.pdpMobilePriceValue.textContent = "Rate on Inquiry";
     els.pdpPriceNote.textContent = "Tap WhatsApp below to get today's best Surat rate";
   }
 
@@ -337,7 +343,9 @@ function updatePDPMainImage() {
   els.pdpMainImg.src = item.url;
   els.pdpMainImg.alt = `${cat.title} #${item.code}`;
   els.pdpDesignPill.textContent = `#${item.code} • ${item.colorLabel}`;
-  els.pdpWhatsappBtn.href = buildWhatsappUrl(cat, item.code, item.colorLabel);
+  const waUrl = buildWhatsappUrl(cat, item.code, item.colorLabel);
+  els.pdpWhatsappBtn.href = waUrl;
+  els.pdpMobileWhatsappBtn.href = waUrl;
 
   // Thumbnails
   els.pdpThumbs.innerHTML = "";
@@ -425,6 +433,45 @@ els.searchInput.addEventListener("input", (e) => {
 });
 els.clearFiltersBtn.addEventListener("click", resetAllFilters);
 els.emptyResetBtn.addEventListener("click", resetAllFilters);
+els.mobileFilterToggle.addEventListener("click", () => {
+  const isOpen = els.filterControls.classList.toggle("open");
+  els.mobileFilterToggle.setAttribute("aria-expanded", String(isOpen));
+});
+
+function attachSwipe(el, onPrev, onNext) {
+  let startX = 0;
+  el.addEventListener(
+    "touchstart",
+    (e) => {
+      startX = e.changedTouches[0].clientX;
+    },
+    { passive: true }
+  );
+  el.addEventListener(
+    "touchend",
+    (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 45) {
+        if (dx > 0) onPrev();
+        else onNext();
+      }
+    },
+    { passive: true }
+  );
+}
+
+attachSwipe(els.pdpMainStage, () => stepPDPImage(-1), () => stepPDPImage(1));
+attachSwipe(
+  els.lightbox,
+  () => {
+    stepPDPImage(-1);
+    updateLightbox();
+  },
+  () => {
+    stepPDPImage(1);
+    updateLightbox();
+  }
+);
 
 els.pdpBackBtn.addEventListener("click", closePDP);
 els.pdpImgPrev.addEventListener("click", (e) => {
