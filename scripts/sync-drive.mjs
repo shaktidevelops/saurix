@@ -76,25 +76,60 @@ const PALETTE_LAB = SAREE_PALETTE.map((c) => ({
 }));
 
 /**
- * Samples the center-lower saree region and maps dominant RGB -> CIE L*a*b* -> closest saree shade.
+ * Samples the center-lower saree region, filters out neutral studio/wall pixels
+ * when chromatic fabric pixels exist, and weights by saturation in CIE L*a*b*.
  */
 async function detectSareeColor(imageBuffer) {
   try {
     const meta = await sharp(imageBuffer).metadata();
     const w = meta.width || 400;
     const h = meta.height || 400;
-    const left = Math.floor(w * 0.25);
-    const top = Math.floor(h * 0.3);
-    const width = Math.max(10, Math.floor(w * 0.5));
-    const height = Math.max(10, Math.floor(h * 0.45));
+    const left = Math.floor(w * 0.28);
+    const top = Math.floor(h * 0.35);
+    const width = Math.max(10, Math.floor(w * 0.44));
+    const height = Math.max(10, Math.floor(h * 0.42));
 
-    const stats = await sharp(imageBuffer)
+    const { data, info } = await sharp(imageBuffer)
       .extract({ left, top, width, height })
-      .resize(24, 24, { fit: "fill" })
-      .stats();
+      .resize(48, 48, { fit: "fill" })
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
 
-    const { r, g, b } = stats.dominant;
-    const targetLab = rgbToLab(r, g, b);
+    const chromatic = [];
+    const allPixels = [];
+
+    for (let i = 0; i < data.length; i += info.channels) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const lab = rgbToLab(r, g, b);
+      const chroma = Math.hypot(lab[1], lab[2]);
+      allPixels.push({ lab, chroma });
+
+      // Exclude studio white walls (L > 86, low chroma) & neutral grey backgrounds
+      if (chroma >= 14 && lab[0] >= 12 && lab[0] <= 88) {
+        chromatic.push({ lab, chroma });
+      }
+    }
+
+    const pool = chromatic.length >= allPixels.length * 0.15 ? chromatic : allPixels;
+    if (pool.length === 0) return { colorName: "", colorHex: "" };
+
+    // Chroma-weighted average in CIE L*a*b*
+    let sumW = 0;
+    let sumL = 0;
+    let sumA = 0;
+    let sumB = 0;
+    for (const p of pool) {
+      const weight = pool === chromatic ? p.chroma : 1;
+      sumW += weight;
+      sumL += p.lab[0] * weight;
+      sumA += p.lab[1] * weight;
+      sumB += p.lab[2] * weight;
+    }
+
+    const targetLab = [sumL / sumW, sumA / sumW, sumB / sumW];
 
     let best = PALETTE_LAB[0];
     let bestDist = Infinity;
@@ -317,16 +352,11 @@ function organizeImages(images) {
 
   const colors = [...colorMap.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([groupNum, items]) => {
-      const hint = colorNameMap.get(groupNum);
-      return {
-        colorIndex: groupNum,
-        colorName: hint ? hint.name : "",
-        colorHex: hint ? hint.hex : "",
-        label: hint && hint.name ? `Color ${groupNum} • ${hint.name}` : `Color ${groupNum}`,
-        items,
-      };
-    });
+    .map(([groupNum, items]) => ({
+      colorIndex: groupNum,
+      label: String(groupNum * 100),
+      items,
+    }));
 
   if (other.length > 0) {
     colors.push({
@@ -541,38 +571,25 @@ async function main() {
           prev.modifiedTime === imgFile.modifiedTime &&
           prev.md5Checksum === imgFile.md5Checksum;
 
-        let colorInfo =
-          isUnchanged && prev.colorName
-            ? { colorName: prev.colorName, colorHex: prev.colorHex || "" }
-            : null;
-
         if (!isUnchanged) {
           const rawBuf = isLocal
             ? await fs.readFile(imgFile.id)
             : await downloadDriveFile(drive, imgFile.id);
           const webpBuf = await compressToWebp(rawBuf);
           await fs.writeFile(outFilePath, webpBuf);
-          colorInfo = await detectSareeColor(webpBuf);
           console.log(
-            `  [compressed] ${theme.id}/${slug}/${outFileName} -> ${(webpBuf.length / 1024).toFixed(1)} KB (${colorInfo.colorName || "n/a"})`
+            `  [compressed] ${theme.id}/${slug}/${outFileName} -> ${(webpBuf.length / 1024).toFixed(1)} KB`
           );
-        } else if (!colorInfo) {
-          const existingBuf = await fs.readFile(outFilePath);
-          colorInfo = await detectSareeColor(existingBuf);
         }
 
         nextState[stateKey] = {
           modifiedTime: imgFile.modifiedTime,
           md5Checksum: imgFile.md5Checksum,
-          colorName: colorInfo.colorName,
-          colorHex: colorInfo.colorHex,
         };
 
         processedImages.push({
           baseName,
           url: `catalogs/${theme.id}/${slug}/${outFileName}`,
-          colorName: colorInfo.colorName,
-          colorHex: colorInfo.colorHex,
         });
       }
 

@@ -22,7 +22,6 @@ const els = {
   statCatalogs: document.getElementById("statCatalogs"),
   statPhotos: document.getElementById("statPhotos"),
   searchInput: document.getElementById("searchInput"),
-  colorFilter: document.getElementById("colorFilter"),
   priceFilter: document.getElementById("priceFilter"),
   sortSelect: document.getElementById("sortSelect"),
   mobileFilterToggle: document.getElementById("mobileFilterToggle"),
@@ -87,45 +86,19 @@ function setTheme(theme) {
 
 function resetAllFilters() {
   state.activeTheme = "all";
-  state.activeColorName = "all";
   state.priceRange = "all";
   state.sortBy = "default";
   state.search = "";
-  els.colorFilter.value = "all";
   els.priceFilter.value = "all";
   els.sortSelect.value = "default";
   els.searchInput.value = "";
   setTheme("all");
 }
 
-function populateColorFilter() {
-  const colorCounts = new Map();
-  for (const cat of state.catalogs) {
-    for (const c of cat.colors || []) {
-      if (c.colorName) {
-        colorCounts.set(c.colorName, (colorCounts.get(c.colorName) || 0) + 1);
-      }
-    }
-  }
-  const sortedColors = [...colorCounts.keys()].sort((a, b) => a.localeCompare(b));
-  els.colorFilter.innerHTML = `<option value="all">All Colors (${sortedColors.length})</option>`;
-  for (const name of sortedColors) {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = `${name} (${colorCounts.get(name)})`;
-    els.colorFilter.appendChild(opt);
-  }
-}
-
 function getFilteredCatalogs() {
   const q = state.search.trim().toLowerCase();
   const list = state.catalogs.filter((c) => {
     if (state.activeTheme !== "all" && c.theme !== state.activeTheme) return false;
-
-    if (state.activeColorName !== "all") {
-      const hasColor = (c.colors || []).some((col) => col.colorName === state.activeColorName);
-      if (!hasColor) return false;
-    }
 
     if (state.priceRange !== "all") {
       const p = c.priceNum;
@@ -158,7 +131,6 @@ function renderCatalogGrid() {
   const filtered = getFilteredCatalogs();
   const hasFilters =
     state.activeTheme !== "all" ||
-    state.activeColorName !== "all" ||
     state.priceRange !== "all" ||
     state.sortBy !== "default" ||
     state.search.trim() !== "";
@@ -177,15 +149,6 @@ function renderCatalogGrid() {
     const card = document.createElement("article");
     card.className = "catalog-card";
 
-    const swatchDots = (cat.colors || [])
-      .filter((c) => c.colorHex)
-      .slice(0, 8)
-      .map(
-        (c) =>
-          `<span class="swatch-dot" style="background:${c.colorHex}" title="${c.label}"></span>`
-      )
-      .join("");
-
     const priceHtml = cat.price
       ? `<span class="price-tag">${cat.price}</span>`
       : `<span class="price-tag price-tag-inquiry">Rate on Inquiry</span>`;
@@ -200,7 +163,6 @@ function renderCatalogGrid() {
       <div class="card-body">
         <h3 class="card-title">${cat.title}</h3>
         ${cat.fabric ? `<p class="card-fabric">${cat.fabric}</p>` : ""}
-        ${swatchDots ? `<div class="card-swatches">${swatchDots}</div>` : ""}
         <div class="card-meta">
           <span>${cat.colorCount} Colors • ${cat.imageCount} Photos</span>
           ${priceHtml}
@@ -415,10 +377,6 @@ els.homeLogoLink.addEventListener("click", (e) => {
   resetAllFilters();
 });
 
-els.colorFilter.addEventListener("change", (e) => {
-  state.activeColorName = e.target.value;
-  renderCatalogGrid();
-});
 els.priceFilter.addEventListener("change", (e) => {
   state.priceRange = e.target.value;
   renderCatalogGrid();
@@ -535,7 +493,6 @@ async function init() {
     els.statCatalogs.textContent = state.catalogs.length;
     els.statPhotos.textContent = totalPhotos;
 
-    populateColorFilter();
     renderCatalogGrid();
 
     // Deep-link support (#catalog=model--Indrani-Vol-5)
