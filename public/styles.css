@@ -1589,3 +1589,88 @@ body {
     border-radius: 8px;
   }
 }
+
+/* 14 UX Refinements: Shimmer, Toast, Scroll-Top, Lightbox Zoom, Collapsible Desc */
+@keyframes shimmerSlide {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.card-thumb-wrap,
+.pdp-main-stage {
+  background: linear-gradient(90deg, #efe6d8 25%, #f8f2e8 50%, #efe6d8 75%);
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.6s infinite linear;
+}
+
+.pdp-design-pill {
+  cursor: pointer;
+}
+
+.scroll-top-btn {
+  position: fixed;
+  left: 18px;
+  bottom: 20px;
+  z-index: 64;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--maroon);
+  border: 1px solid #d9c3a3;
+  border-radius: 999px;
+  padding: 9px 15px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 95;
+  background: #1f1916;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.lightbox-stage img {
+  transition: transform 0.2s ease;
+  touch-action: none;
+  cursor: zoom-in;
+}
+
+.lightbox-stage img.zoomed {
+  cursor: zoom-out;
+}
+
+.desc-toggle-btn {
+  margin-top: 6px;
+  border: none;
+  background: transparent;
+  color: var(--maroon);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+@media (max-width: 768px) {
+  .scroll-top-btn {
+    left: 12px;
+    bottom: 14px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+  }
+  body.pdp-open .scroll-top-btn {
+    bottom: 70px;
+  }
+  body.pdp-open .toast {
+    bottom: 76px;
+  }
+}

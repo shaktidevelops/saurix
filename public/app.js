@@ -44,12 +44,18 @@ const state = {
   recentIds: loadLS("saurix_recent_v1", []),
   bag: loadLS("saurix_bag_v1", []),
   deferredInstallPrompt: null,
+  savedScrollY: 0,
+  lbScale: 1,
 };
 
 const els = {
   grid: document.getElementById("catalogGrid"),
   empty: document.getElementById("emptyState"),
+  emptyTitle: document.getElementById("emptyTitle"),
+  emptyText: document.getElementById("emptyText"),
   resultsCount: document.getElementById("resultsCount"),
+  scrollTopBtn: document.getElementById("scrollTopBtn"),
+  toast: document.getElementById("toast"),
   clearFiltersBtn: document.getElementById("clearFiltersBtn"),
   emptyResetBtn: document.getElementById("emptyResetBtn"),
   statCatalogs: document.getElementById("statCatalogs"),
@@ -121,6 +127,14 @@ const els = {
   lightboxNext: document.getElementById("lightboxNext"),
 };
 
+let toastTimer = null;
+function showToast(msg) {
+  els.toast.textContent = msg;
+  els.toast.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 2200);
+}
+
 function formatPriceDisplay(price, priceNum = null) {
   if (!price || priceNum === 0 || /^0+(?:\s*\/-)?$/.test(price.trim())) return "";
   const clean = price.trim();
@@ -161,13 +175,15 @@ function resetAllFilters() {
 }
 
 function toggleFavorite(catId) {
-  if (state.favorites.has(catId)) state.favorites.delete(catId);
-  else state.favorites.add(catId);
+  const added = !state.favorites.has(catId);
+  if (added) state.favorites.add(catId);
+  else state.favorites.delete(catId);
   saveLS("saurix_favs_v1", [...state.favorites]);
   els.savedCount.textContent = state.favorites.size;
   if (state.activeCatalog && state.activeCatalog.id === catId) {
-    els.pdpFavBtn.textContent = state.favorites.has(catId) ? "❤️ Saved" : "🤍 Save";
+    els.pdpFavBtn.textContent = added ? "❤️ Saved" : "🤍 Save";
   }
+  showToast(added ? "❤️ Saved to Favorites" : "Removed from Favorites");
   renderCatalogGrid();
 }
 
@@ -323,11 +339,25 @@ function renderCatalogGrid() {
     state.sortBy !== "default" ||
     state.search.trim() !== "";
 
+  const activeControlCount =
+    (state.priceRange !== "all" ? 1 : 0) +
+    (state.sortBy !== "default" ? 1 : 0) +
+    (state.search.trim() !== "" ? 1 : 0);
+  els.mobileFilterToggle.textContent =
+    activeControlCount > 0 ? `⚙ Filters (${activeControlCount})` : "⚙ Filters";
+
   els.clearFiltersBtn.classList.toggle("hidden", !hasFilters);
   els.resultsCount.textContent = `Showing ${filtered.length} of ${state.catalogs.length} catalogs`;
 
   els.grid.innerHTML = "";
   if (filtered.length === 0) {
+    if (state.activeTheme === "saved") {
+      els.emptyTitle.textContent = "No saved catalogs yet";
+      els.emptyText.textContent = "Tap 🤍 on any saree catalog to save it here for quick comparison.";
+    } else {
+      els.emptyTitle.textContent = "No matching catalogs found";
+      els.emptyText.textContent = "Try clearing your search or switching theme/fabric filters.";
+    }
     els.empty.classList.remove("hidden");
     return;
   }
@@ -372,6 +402,7 @@ function addCurrentToBag() {
   const idx = state.bag.findIndex((b) => b.key === key);
   if (idx >= 0) {
     state.bag.splice(idx, 1);
+    showToast(`Removed #${item.code} from Inquiry Bag`);
   } else {
     state.bag.push({
       key,
@@ -382,6 +413,7 @@ function addCurrentToBag() {
       price: cat.price || "",
       thumb: item.url,
     });
+    showToast(`🛍️ Added #${item.code} to Inquiry Bag`);
   }
   saveLS("saurix_bag_v1", state.bag);
   updateBagUI();
@@ -417,6 +449,11 @@ function openBagModal() {
 
 /* Product Details Screen */
 function openPDP(cat, pushHistory = true) {
+  const wasHidden = els.pdpView.classList.contains("hidden");
+  if (wasHidden) {
+    state.savedScrollY = window.scrollY;
+  }
+
   state.activeCatalog = cat;
   state.activeColorIndex = cat.colors && cat.colors.length > 0 ? cat.colors[0].colorIndex : null;
   state.pdpImageIndex = 0;
@@ -472,7 +509,7 @@ function openPDP(cat, pushHistory = true) {
   if (els.storefront) els.storefront.classList.add("hidden");
   els.pdpView.classList.remove("hidden");
   document.body.classList.add("pdp-open");
-  window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo({ top: 0, behavior: wasHidden ? "instant" : "smooth" });
 }
 
 function closePDP(pushHistory = true) {
@@ -483,6 +520,7 @@ function closePDP(pushHistory = true) {
   if (pushHistory && window.location.hash.startsWith("#catalog=")) {
     window.history.pushState({}, "", window.location.pathname);
   }
+  window.scrollTo({ top: state.savedScrollY || 0, behavior: "instant" });
 }
 
 function renderSuggestedCatalogs(cat) {
@@ -530,9 +568,28 @@ function renderPDPDescription(cat) {
     .map((l) => l.trim())
     .filter((l) => l && !/^(catalog(?:ue)?|price|rate)\b/i.test(l.replace(/^\*+/, "")));
 
-  els.pdpDescriptionBody.innerHTML = lines
-    .map((line) => `<p>${line.replace(/^\*+|\*+$/g, "")}</p>`)
-    .join("");
+  const previewLimit = 4;
+  const hasMore = lines.length > previewLimit;
+  let expanded = false;
+
+  const draw = () => {
+    const visible = expanded || !hasMore ? lines : lines.slice(0, previewLimit);
+    els.pdpDescriptionBody.innerHTML = visible
+      .map((line) => `<p>${line.replace(/^\*+|\*+$/g, "")}</p>`)
+      .join("");
+    if (hasMore) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "desc-toggle-btn";
+      btn.textContent = expanded ? "Show less ▴" : `Read more (${lines.length - previewLimit} more lines) ▾`;
+      btn.addEventListener("click", () => {
+        expanded = !expanded;
+        draw();
+      });
+      els.pdpDescriptionBody.appendChild(btn);
+    }
+  };
+  draw();
 }
 
 function renderPDPColors() {
@@ -583,16 +640,26 @@ function updatePDPMainImage() {
 
   els.pdpMainImg.src = item.url;
   els.pdpMainImg.alt = `${cat.title} #${item.code}`;
-  els.pdpDesignPill.textContent = `#${item.code} • ${item.colorLabel}`;
+  els.pdpDesignPill.textContent = `#${item.code} • ${state.pdpImageIndex + 1}/${state.pdpImages.length}`;
   const waUrl = buildWhatsappUrl(cat, item.code, item.colorLabel);
   els.pdpWhatsappBtn.href = waUrl;
   els.pdpMobileWhatsappBtn.href = waUrl;
   updateBagUI();
 
+  // Preload next & prev images for instant swipe/navigation
+  if (state.pdpImages.length > 1) {
+    const nextIdx = (state.pdpImageIndex + 1) % state.pdpImages.length;
+    const prevIdx = (state.pdpImageIndex - 1 + state.pdpImages.length) % state.pdpImages.length;
+    new Image().src = state.pdpImages[nextIdx].url;
+    new Image().src = state.pdpImages[prevIdx].url;
+  }
+
   els.pdpThumbs.innerHTML = "";
+  let activeThumb = null;
   state.pdpImages.forEach((img, idx) => {
     const btn = document.createElement("button");
     btn.className = `pdp-thumb-btn ${idx === state.pdpImageIndex ? "active" : ""}`;
+    if (idx === state.pdpImageIndex) activeThumb = btn;
     btn.innerHTML = `<img src="${img.url}" alt="#${img.code}" loading="lazy" />`;
     btn.addEventListener("click", () => {
       state.pdpImageIndex = idx;
@@ -600,6 +667,9 @@ function updatePDPMainImage() {
     });
     els.pdpThumbs.appendChild(btn);
   });
+  if (activeThumb) {
+    activeThumb.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
 }
 
 function stepPDPImage(delta) {
@@ -704,23 +774,69 @@ async function downloadCatalogPDF() {
   }
 }
 
-/* Lightbox */
+/* Lightbox + Pinch/Double-Tap Zoom */
+function resetLightboxZoom() {
+  state.lbScale = 1;
+  els.lightboxImg.style.transform = "scale(1)";
+  els.lightboxImg.classList.remove("zoomed");
+}
+
 function openLightbox() {
+  resetLightboxZoom();
   updateLightbox();
   els.lightbox.classList.remove("hidden");
 }
 function closeLightbox() {
+  resetLightboxZoom();
   els.lightbox.classList.add("hidden");
 }
 function updateLightbox() {
+  resetLightboxZoom();
   const cat = state.activeCatalog;
   const item = state.pdpImages[state.pdpImageIndex];
   if (!cat || !item) return;
   els.lightboxImg.src = item.url;
   els.lightboxImg.alt = `${cat.title} #${item.code}`;
-  els.lightboxCaption.textContent = `${cat.title} (${cat.themeLabel}) — #${item.code}`;
+  els.lightboxCaption.textContent = `${cat.title} (${cat.themeLabel}) — #${item.code} (${state.pdpImageIndex + 1}/${state.pdpImages.length})`;
   els.lightboxWhatsapp.href = buildWhatsappUrl(cat, item.code, item.colorLabel);
 }
+
+els.lightboxImg.addEventListener("dblclick", () => {
+  state.lbScale = state.lbScale > 1 ? 1 : 2.2;
+  els.lightboxImg.style.transform = `scale(${state.lbScale})`;
+  els.lightboxImg.classList.toggle("zoomed", state.lbScale > 1);
+});
+
+let pinchStartDist = 0;
+let pinchStartScale = 1;
+els.lightboxImg.addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.touches.length === 2) {
+      pinchStartDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      pinchStartScale = state.lbScale;
+    }
+  },
+  { passive: true }
+);
+els.lightboxImg.addEventListener(
+  "touchmove",
+  (e) => {
+    if (e.touches.length === 2 && pinchStartDist > 0) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      state.lbScale = Math.min(3.5, Math.max(1, pinchStartScale * (dist / pinchStartDist)));
+      els.lightboxImg.style.transform = `scale(${state.lbScale})`;
+      els.lightboxImg.classList.toggle("zoomed", state.lbScale > 1);
+    }
+  },
+  { passive: true }
+);
 
 /* Events */
 els.themeTabs.forEach((btn) => btn.addEventListener("click", () => setTheme(btn.dataset.theme)));
@@ -813,6 +929,32 @@ els.pdpImgNext.addEventListener("click", (e) => {
 });
 els.pdpMainStage.addEventListener("click", openLightbox);
 
+els.pdpDesignPill.addEventListener("click", async (e) => {
+  e.stopPropagation();
+  const cat = state.activeCatalog;
+  const item = state.pdpImages[state.pdpImageIndex];
+  if (!cat || !item) return;
+  const dp = formatPriceDisplay(cat.price, cat.priceNum);
+  const text = `${cat.title} #${item.code}${dp ? ` - ${dp}` : ""}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(`✓ Copied: ${text}`);
+  } catch {
+    // Ignore
+  }
+});
+
+els.scrollTopBtn.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+window.addEventListener(
+  "scroll",
+  () => {
+    els.scrollTopBtn.classList.toggle("hidden", window.scrollY < 420);
+  },
+  { passive: true }
+);
+
 els.pdpShareBtn.addEventListener("click", async () => {
   const cat = state.activeCatalog;
   if (!cat) return;
@@ -828,10 +970,7 @@ els.pdpShareBtn.addEventListener("click", async () => {
   }
   try {
     await navigator.clipboard.writeText(shareUrl);
-    els.pdpShareBtn.textContent = "✓ Copied!";
-    setTimeout(() => {
-      els.pdpShareBtn.textContent = "📤 Share";
-    }, 1800);
+    showToast("✓ Catalog link copied");
   } catch {
     // Ignore
   }
@@ -858,6 +997,18 @@ els.lightboxNext.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement !== els.searchInput && els.pdpView.classList.contains("hidden")) {
+    e.preventDefault();
+    els.searchInput.focus();
+    return;
+  }
+  if (e.key === "Escape" && document.activeElement === els.searchInput) {
+    els.searchInput.value = "";
+    state.search = "";
+    renderCatalogGrid();
+    els.searchInput.blur();
+    return;
+  }
   if (!els.lightbox.classList.contains("hidden")) {
     if (e.key === "Escape") closeLightbox();
     if (e.key === "ArrowLeft") {
