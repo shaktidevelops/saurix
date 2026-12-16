@@ -609,6 +609,7 @@ async function main() {
         shootShort: theme.shortLabel,
         slug,
         folderName: folder.name,
+        driveUrl: isLocal ? "" : `https://drive.google.com/drive/folders/${folder.id}`,
         title: meta.title,
         headline: meta.headline,
         price: meta.price,

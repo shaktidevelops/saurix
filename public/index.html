@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Saurashtra Sarees — Digital Catalog | Make Occasion Better</title>
   <meta name="description" content="Explore curated Model Shoot & Table Shoot saree catalogs from Saurashtra Sarees, Surat. Instant WhatsApp inquiry." />
+  <meta name="theme-color" content="#7d1118" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 </head>
 <body>
   <!-- Top Announcement Bar -->
@@ -31,6 +35,7 @@
         <button class="nav-pill" data-nav-theme="table">Table Shoot</button>
       </nav>
       <div class="header-actions">
+        <button id="installAppBtn" class="btn btn-outline btn-sm hidden" type="button">📲 Install App</button>
         <a href="https://maps.app.goo.gl/Cd5GgxcKtJto6Hck8" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
           📍 Surat Showroom
         </a>
@@ -47,7 +52,7 @@
       <div class="hero-copy">
         <span class="hero-eyebrow">SAURASHTRA SAREES • SURAT</span>
         <h1 class="hero-title">Curated Ethnic Saree Lookbook</h1>
-        <p class="hero-subtitle">Explore every shade, zari border, and pallu in crisp detail. Tap any catalog for color swatches, design numbers, and instant WhatsApp booking.</p>
+        <p class="hero-subtitle">Explore every shade, zari border, and pallu in crisp detail. Tap any catalog for series numbers, PDF lookbook, and instant WhatsApp booking.</p>
         <div class="hero-stats" id="heroStats">
           <div class="stat-pill"><strong id="statCatalogs">—</strong> Catalogs</div>
           <div class="stat-pill"><strong id="statPhotos">—</strong> Real Photos</div>
@@ -56,8 +61,8 @@
       </div>
       <div class="hero-highlights">
         <div class="highlight-card"><span>📸</span><div><strong>Real Shoot Photos</strong><small>Model &amp; Table clarity</small></div></div>
-        <div class="highlight-card"><span>🎨</span><div><strong>Shade-Wise Series</strong><small>101, 201, 301+ organized</small></div></div>
-        <div class="highlight-card"><span>⚡</span><div><strong>Direct Surat Dispatch</strong><small>Fast WhatsApp ordering</small></div></div>
+        <div class="highlight-card"><span>🛍️</span><div><strong>Multi-Catalog Inquiry Bag</strong><small>Shortlist &amp; send on WhatsApp</small></div></div>
+        <div class="highlight-card"><span>📄</span><div><strong>1-Tap PDF &amp; Share</strong><small>Instant reseller lookbooks</small></div></div>
       </div>
     </div>
   </section>
@@ -70,6 +75,7 @@
           <button class="tab-btn active" data-theme="all" role="tab" aria-selected="true">All</button>
           <button class="tab-btn" data-theme="model" role="tab" aria-selected="false">Model Shoot</button>
           <button class="tab-btn" data-theme="table" role="tab" aria-selected="false">Table Shoot</button>
+          <button class="tab-btn" data-theme="saved" role="tab" aria-selected="false">❤️ Saved (<span id="savedCount">0</span>)</button>
         </div>
         <button id="mobileFilterToggle" class="btn btn-outline btn-sm mobile-filter-toggle" type="button" aria-expanded="false">
           ⚙ Filters
@@ -89,13 +95,25 @@
           <option value="price-asc">Price: Low to High</option>
           <option value="price-desc">Price: High to Low</option>
           <option value="name-asc">Name: A – Z</option>
-          <option value="colors-desc">Most Colors</option>
+          <option value="colors-desc">Most Series</option>
         </select>
         <div class="search-wrap">
-          <input type="search" id="searchInput" class="search-input" placeholder="Search catalog, fabric, shade…" aria-label="Search catalogs" />
+          <input type="search" id="searchInput" class="search-input" placeholder="Search catalog, fabric, price…" aria-label="Search catalogs" />
         </div>
       </div>
     </div>
+
+    <!-- Smart Fabric Quick-Filter Pills -->
+    <div class="fabric-pills hidden" id="fabricPills" aria-label="Filter by Fabric"></div>
+
+    <!-- Recently Viewed Strip -->
+    <section class="recent-section hidden" id="recentSection">
+      <div class="recent-header">
+        <h3>🕒 Recently Viewed</h3>
+        <button id="clearRecentBtn" class="clear-btn" type="button">Clear</button>
+      </div>
+      <div class="recent-strip" id="recentStrip"></div>
+    </section>
 
     <div class="results-meta">
       <span id="resultsCount">Loading catalogs…</span>
@@ -105,7 +123,7 @@
     <div id="catalogGrid" class="catalog-grid"></div>
     <div id="emptyState" class="empty-state hidden">
       <h3>No matching catalogs found</h3>
-      <p>Try clearing your search or switching theme/color filters.</p>
+      <p>Try clearing your search or switching theme/fabric filters.</p>
       <button id="emptyResetBtn" class="btn btn-outline">Show All Catalogs</button>
     </div>
   </main>
@@ -136,9 +154,13 @@
           <div class="pdp-badges">
             <span class="badge" id="pdpThemeBadge">Model Shoot</span>
             <span class="pdp-stock-pill">● In Stock • Ready to Dispatch</span>
+            <button id="pdpCrossLinkBtn" class="cross-link-btn hidden" type="button"></button>
           </div>
 
-          <h1 id="pdpTitle" class="pdp-title"></h1>
+          <div class="pdp-title-row">
+            <h1 id="pdpTitle" class="pdp-title"></h1>
+            <button id="pdpFavBtn" class="fav-icon-btn" type="button" aria-label="Save to favorites">🤍</button>
+          </div>
           <p id="pdpHeadline" class="pdp-headline"></p>
 
           <div class="pdp-price-box">
@@ -162,9 +184,17 @@
             <a id="pdpWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-lg">
               💬 Inquire on WhatsApp (+91 98794 71039)
             </a>
-            <button id="pdpShareBtn" class="btn btn-outline btn-lg" type="button">
-              🔗 Copy Link
+            <button id="pdpAddBagBtn" class="btn btn-bag btn-lg" type="button">
+              🛍️ Add to Inquiry Bag
             </button>
+          </div>
+
+          <div class="pdp-utility-row">
+            <button id="pdpPdfBtn" class="btn btn-outline btn-sm" type="button">📄 Download PDF</button>
+            <button id="pdpShareBtn" class="btn btn-outline btn-sm" type="button">📤 Share Catalog</button>
+            <a id="pdpDriveBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm hidden">
+              📁 Original Drive Folder ↗
+            </a>
           </div>
 
           <!-- Structured Specifications Table -->
@@ -188,11 +218,35 @@
         <small>Catalog Rate</small>
         <strong id="pdpMobilePriceValue">Rate on Inquiry</strong>
       </div>
+      <button id="pdpMobileBagBtn" class="btn btn-bag btn-sm" type="button">🛍️ + Bag</button>
       <a id="pdpMobileWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
-        💬 Inquire on WhatsApp
+        💬 WhatsApp
       </a>
     </div>
   </section>
+
+  <!-- Floating Inquiry Bag Button -->
+  <button id="floatingBagBtn" class="floating-bag-btn hidden" type="button" aria-label="Open Inquiry Bag">
+    🛍️ Inquiry Bag (<span id="bagCount">0</span>)
+  </button>
+
+  <!-- Inquiry Bag Modal -->
+  <div id="bagModal" class="bag-modal hidden" role="dialog" aria-modal="true" aria-labelledby="bagModalTitle">
+    <div class="bag-backdrop" id="bagBackdrop"></div>
+    <div class="bag-card">
+      <div class="bag-header">
+        <h2 id="bagModalTitle">🛍️ WhatsApp Inquiry Bag</h2>
+        <button id="bagCloseBtn" class="bag-close" type="button" aria-label="Close Bag">&times;</button>
+      </div>
+      <div id="bagList" class="bag-list"></div>
+      <div class="bag-footer">
+        <button id="bagClearBtn" class="btn btn-outline btn-sm" type="button">Clear Bag</button>
+        <a id="bagWhatsappSend" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+          💬 Send All on WhatsApp (+91 98794 71039)
+        </a>
+      </div>
+    </div>
+  </div>
 
   <!-- Full-Screen Zoom Lightbox -->
   <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Full-Screen Image Zoom">

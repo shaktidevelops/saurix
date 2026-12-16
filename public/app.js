@@ -1,9 +1,38 @@
 const WHATSAPP_NUMBER = "919879471039";
+const FABRIC_KEYWORDS = [
+  "Banarasi",
+  "Kanjivaram",
+  "Tissue Silk",
+  "Cotton",
+  "Paithani",
+  "Viscose",
+  "Georgette",
+  "Organza",
+  "Pashmina",
+  "Chiffon",
+  "Silk",
+];
+
+function loadLS(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveLS(key, val) {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 const state = {
   catalogs: [],
   activeTheme: "all",
-  activeColorName: "all",
+  activeFabric: "all",
   priceRange: "all",
   sortBy: "default",
   search: "",
@@ -11,6 +40,10 @@ const state = {
   activeColorIndex: "all",
   pdpImages: [],
   pdpImageIndex: 0,
+  favorites: new Set(loadLS("saurix_favs_v1", [])),
+  recentIds: loadLS("saurix_recent_v1", []),
+  bag: loadLS("saurix_bag_v1", []),
+  deferredInstallPrompt: null,
 };
 
 const els = {
@@ -21,14 +54,20 @@ const els = {
   emptyResetBtn: document.getElementById("emptyResetBtn"),
   statCatalogs: document.getElementById("statCatalogs"),
   statPhotos: document.getElementById("statPhotos"),
+  savedCount: document.getElementById("savedCount"),
   searchInput: document.getElementById("searchInput"),
   priceFilter: document.getElementById("priceFilter"),
   sortSelect: document.getElementById("sortSelect"),
   mobileFilterToggle: document.getElementById("mobileFilterToggle"),
   filterControls: document.getElementById("filterControls"),
+  fabricPills: document.getElementById("fabricPills"),
+  recentSection: document.getElementById("recentSection"),
+  recentStrip: document.getElementById("recentStrip"),
+  clearRecentBtn: document.getElementById("clearRecentBtn"),
   themeTabs: document.querySelectorAll(".theme-tabs .tab-btn"),
   navPills: document.querySelectorAll(".header-nav .nav-pill"),
   homeLogoLink: document.getElementById("homeLogoLink"),
+  installAppBtn: document.getElementById("installAppBtn"),
   // PDP elements
   pdpView: document.getElementById("pdpView"),
   pdpBackBtn: document.getElementById("pdpBackBtn"),
@@ -40,7 +79,9 @@ const els = {
   pdpImgNext: document.getElementById("pdpImgNext"),
   pdpThumbs: document.getElementById("pdpThumbs"),
   pdpThemeBadge: document.getElementById("pdpThemeBadge"),
+  pdpCrossLinkBtn: document.getElementById("pdpCrossLinkBtn"),
   pdpTitle: document.getElementById("pdpTitle"),
+  pdpFavBtn: document.getElementById("pdpFavBtn"),
   pdpHeadline: document.getElementById("pdpHeadline"),
   pdpPrice: document.getElementById("pdpPrice"),
   pdpPriceNote: document.getElementById("pdpPriceNote"),
@@ -48,12 +89,25 @@ const els = {
   pdpColorSwatches: document.getElementById("pdpColorSwatches"),
   pdpDesignChips: document.getElementById("pdpDesignChips"),
   pdpWhatsappBtn: document.getElementById("pdpWhatsappBtn"),
+  pdpAddBagBtn: document.getElementById("pdpAddBagBtn"),
   pdpMobilePriceValue: document.getElementById("pdpMobilePriceValue"),
+  pdpMobileBagBtn: document.getElementById("pdpMobileBagBtn"),
   pdpMobileWhatsappBtn: document.getElementById("pdpMobileWhatsappBtn"),
+  pdpPdfBtn: document.getElementById("pdpPdfBtn"),
   pdpShareBtn: document.getElementById("pdpShareBtn"),
+  pdpDriveBtn: document.getElementById("pdpDriveBtn"),
   pdpSpecsTable: document.getElementById("pdpSpecsTable"),
   pdpDescCard: document.getElementById("pdpDescCard"),
   pdpDescriptionBody: document.getElementById("pdpDescriptionBody"),
+  // Bag
+  floatingBagBtn: document.getElementById("floatingBagBtn"),
+  bagCount: document.getElementById("bagCount"),
+  bagModal: document.getElementById("bagModal"),
+  bagBackdrop: document.getElementById("bagBackdrop"),
+  bagCloseBtn: document.getElementById("bagCloseBtn"),
+  bagList: document.getElementById("bagList"),
+  bagClearBtn: document.getElementById("bagClearBtn"),
+  bagWhatsappSend: document.getElementById("bagWhatsappSend"),
   // Lightbox
   lightbox: document.getElementById("lightbox"),
   lightboxImg: document.getElementById("lightboxImg"),
@@ -64,14 +118,14 @@ const els = {
   lightboxNext: document.getElementById("lightboxNext"),
 };
 
-function buildWhatsappUrl(catalog, designCode = null, colorLabel = null) {
+function buildWhatsappUrl(catalog, designCode = null, seriesLabel = null) {
   const parts = [
     `Hello Saurashtra Sarees,`,
     `I would like to inquire about:`,
     `• Catalog: ${catalog.title}`,
     `• Shoot: ${catalog.shootShort || catalog.themeLabel}`,
   ];
-  if (colorLabel && colorLabel !== "All") parts.push(`• Shade: ${colorLabel}`);
+  if (seriesLabel && seriesLabel !== "All") parts.push(`• Series: ${seriesLabel}`);
   if (designCode) parts.push(`• Design No: #${designCode}`);
   if (catalog.price) parts.push(`• Price: ${catalog.price}`);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(parts.join("\n"))}`;
@@ -86,19 +140,108 @@ function setTheme(theme) {
 
 function resetAllFilters() {
   state.activeTheme = "all";
+  state.activeFabric = "all";
   state.priceRange = "all";
   state.sortBy = "default";
   state.search = "";
   els.priceFilter.value = "all";
   els.sortSelect.value = "default";
   els.searchInput.value = "";
+  renderFabricPills();
   setTheme("all");
+}
+
+function toggleFavorite(catId) {
+  if (state.favorites.has(catId)) state.favorites.delete(catId);
+  else state.favorites.add(catId);
+  saveLS("saurix_favs_v1", [...state.favorites]);
+  els.savedCount.textContent = state.favorites.size;
+  if (state.activeCatalog && state.activeCatalog.id === catId) {
+    els.pdpFavBtn.textContent = state.favorites.has(catId) ? "❤️" : "🤍";
+  }
+  renderCatalogGrid();
+}
+
+function recordRecent(catId) {
+  state.recentIds = [catId, ...state.recentIds.filter((id) => id !== catId)].slice(0, 8);
+  saveLS("saurix_recent_v1", state.recentIds);
+  renderRecentStrip();
+}
+
+function renderRecentStrip() {
+  const recents = state.recentIds
+    .map((id) => state.catalogs.find((c) => c.id === id))
+    .filter(Boolean);
+
+  if (recents.length === 0) {
+    els.recentSection.classList.add("hidden");
+    return;
+  }
+  els.recentSection.classList.remove("hidden");
+  els.recentStrip.innerHTML = "";
+  for (const cat of recents) {
+    const chip = document.createElement("div");
+    chip.className = "recent-chip";
+    chip.innerHTML = `
+      <img src="${cat.cover}" alt="${cat.title}" loading="lazy" />
+      <div class="recent-chip-info">
+        <strong>${cat.title}</strong>
+        <small>${cat.shootShort || cat.themeLabel}${cat.price ? ` • ${cat.price}` : ""}</small>
+      </div>
+    `;
+    chip.addEventListener("click", () => openPDP(cat));
+    els.recentStrip.appendChild(chip);
+  }
+}
+
+function renderFabricPills() {
+  const counts = new Map();
+  for (const kw of FABRIC_KEYWORDS) counts.set(kw, 0);
+  for (const cat of state.catalogs) {
+    const hay = `${cat.fabric} ${cat.headline} ${cat.description}`.toLowerCase();
+    for (const kw of FABRIC_KEYWORDS) {
+      if (hay.includes(kw.toLowerCase())) counts.set(kw, counts.get(kw) + 1);
+    }
+  }
+  const activeKws = FABRIC_KEYWORDS.filter((kw) => counts.get(kw) > 0);
+  if (activeKws.length === 0) {
+    els.fabricPills.classList.add("hidden");
+    return;
+  }
+  els.fabricPills.classList.remove("hidden");
+  els.fabricPills.innerHTML = "";
+
+  const makePill = (label, value) => {
+    const btn = document.createElement("button");
+    btn.className = `fabric-pill ${state.activeFabric === value ? "active" : ""}`;
+    btn.textContent = label;
+    btn.addEventListener("click", () => {
+      state.activeFabric = value;
+      renderFabricPills();
+      renderCatalogGrid();
+    });
+    return btn;
+  };
+
+  els.fabricPills.appendChild(makePill("All Fabrics", "all"));
+  for (const kw of activeKws) {
+    els.fabricPills.appendChild(makePill(kw, kw));
+  }
 }
 
 function getFilteredCatalogs() {
   const q = state.search.trim().toLowerCase();
   const list = state.catalogs.filter((c) => {
-    if (state.activeTheme !== "all" && c.theme !== state.activeTheme) return false;
+    if (state.activeTheme === "saved") {
+      if (!state.favorites.has(c.id)) return false;
+    } else if (state.activeTheme !== "all" && c.theme !== state.activeTheme) {
+      return false;
+    }
+
+    if (state.activeFabric !== "all") {
+      const hay = `${c.fabric} ${c.headline} ${c.description}`.toLowerCase();
+      if (!hay.includes(state.activeFabric.toLowerCase())) return false;
+    }
 
     if (state.priceRange !== "all") {
       const p = c.priceNum;
@@ -131,6 +274,7 @@ function renderCatalogGrid() {
   const filtered = getFilteredCatalogs();
   const hasFilters =
     state.activeTheme !== "all" ||
+    state.activeFabric !== "all" ||
     state.priceRange !== "all" ||
     state.sortBy !== "default" ||
     state.search.trim() !== "";
@@ -148,6 +292,7 @@ function renderCatalogGrid() {
   for (const cat of filtered) {
     const card = document.createElement("article");
     card.className = "catalog-card";
+    const isFav = state.favorites.has(cat.id);
 
     const priceHtml = cat.price
       ? `<span class="price-tag">${cat.price}</span>`
@@ -159,19 +304,101 @@ function renderCatalogGrid() {
         <span class="badge card-theme ${cat.theme === "table" ? "badge-table" : ""}">
           ${cat.themeLabel}
         </span>
+        <button class="card-fav-btn" type="button" aria-label="Save catalog">${isFav ? "❤️" : "🤍"}</button>
       </div>
       <div class="card-body">
         <h3 class="card-title">${cat.title}</h3>
         ${cat.fabric ? `<p class="card-fabric">${cat.fabric}</p>` : ""}
         <div class="card-meta">
-          <span>${cat.colorCount} Colors • ${cat.imageCount} Photos</span>
+          <span>${cat.colorCount} Series • ${cat.imageCount} Photos</span>
           ${priceHtml}
         </div>
       </div>
     `;
+    card.querySelector(".card-fav-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleFavorite(cat.id);
+    });
     card.addEventListener("click", () => openPDP(cat));
     els.grid.appendChild(card);
   }
+}
+
+/* Inquiry Bag */
+function updateBagUI() {
+  els.bagCount.textContent = state.bag.length;
+  els.floatingBagBtn.classList.toggle("hidden", state.bag.length === 0);
+
+  if (state.activeCatalog) {
+    const item = state.pdpImages[state.pdpImageIndex];
+    const key = item ? `${state.activeCatalog.id}::${item.code}` : state.activeCatalog.id;
+    const inBag = state.bag.some((b) => b.key === key);
+    els.pdpAddBagBtn.textContent = inBag ? "✓ Added to Bag" : "🛍️ Add to Inquiry Bag";
+    els.pdpMobileBagBtn.textContent = inBag ? "✓ In Bag" : "🛍️ + Bag";
+  }
+
+  const lines = [
+    `Hello Saurashtra Sarees,`,
+    `I would like to inquire about these ${state.bag.length} shortlisted item(s):`,
+    "",
+  ];
+  state.bag.forEach((b, i) => {
+    lines.push(
+      `${i + 1}. ${b.title} (${b.shoot}) — #${b.code}${b.price ? ` • ${b.price}` : ""}`
+    );
+  });
+  els.bagWhatsappSend.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+function addCurrentToBag() {
+  const cat = state.activeCatalog;
+  const item = state.pdpImages[state.pdpImageIndex];
+  if (!cat || !item) return;
+  const key = `${cat.id}::${item.code}`;
+  const idx = state.bag.findIndex((b) => b.key === key);
+  if (idx >= 0) {
+    state.bag.splice(idx, 1);
+  } else {
+    state.bag.push({
+      key,
+      id: cat.id,
+      title: cat.title,
+      shoot: cat.shootShort || cat.themeLabel,
+      code: item.code,
+      price: cat.price || "",
+      thumb: item.url,
+    });
+  }
+  saveLS("saurix_bag_v1", state.bag);
+  updateBagUI();
+}
+
+function openBagModal() {
+  els.bagList.innerHTML = "";
+  if (state.bag.length === 0) {
+    els.bagList.innerHTML = `<p style="color:var(--muted);text-align:center;padding:24px;">Your inquiry bag is empty.</p>`;
+  } else {
+    state.bag.forEach((b, idx) => {
+      const row = document.createElement("div");
+      row.className = "bag-item";
+      row.innerHTML = `
+        <img src="${b.thumb}" alt="${b.title}" />
+        <div class="bag-item-info">
+          <strong>${b.title} (#${b.code})</strong>
+          <small>${b.shoot}${b.price ? ` • ${b.price}` : ""}</small>
+        </div>
+        <button class="bag-remove" type="button">✕</button>
+      `;
+      row.querySelector(".bag-remove").addEventListener("click", () => {
+        state.bag.splice(idx, 1);
+        saveLS("saurix_bag_v1", state.bag);
+        updateBagUI();
+        openBagModal();
+      });
+      els.bagList.appendChild(row);
+    });
+  }
+  els.bagModal.classList.remove("hidden");
 }
 
 /* Product Details Page (PDP) */
@@ -180,13 +407,33 @@ function openPDP(cat) {
   state.activeColorIndex = "all";
   state.pdpImageIndex = 0;
 
+  recordRecent(cat.id);
   window.history.replaceState(null, "", `#catalog=${encodeURIComponent(cat.id)}`);
 
   els.pdpBreadcrumb.innerHTML = `Home › ${cat.themeLabel} › <strong>${cat.title}</strong>`;
   els.pdpThemeBadge.textContent = cat.themeLabel;
   els.pdpThemeBadge.className = `badge ${cat.theme === "table" ? "badge-table" : ""}`;
   els.pdpTitle.textContent = cat.title;
+  els.pdpFavBtn.textContent = state.favorites.has(cat.id) ? "❤️" : "🤍";
   els.pdpHeadline.textContent = cat.headline && cat.headline !== cat.title ? cat.headline : "";
+
+  // Cross-link to sibling theme (Model <-> Table)
+  const sibling = state.catalogs.find((c) => c.slug === cat.slug && c.theme !== cat.theme);
+  if (sibling) {
+    els.pdpCrossLinkBtn.textContent = `📸 Also in ${sibling.themeLabel} →`;
+    els.pdpCrossLinkBtn.classList.remove("hidden");
+    els.pdpCrossLinkBtn.onclick = () => openPDP(sibling);
+  } else {
+    els.pdpCrossLinkBtn.classList.add("hidden");
+  }
+
+  // Original Drive folder link
+  if (cat.driveUrl) {
+    els.pdpDriveBtn.href = cat.driveUrl;
+    els.pdpDriveBtn.classList.remove("hidden");
+  } else {
+    els.pdpDriveBtn.classList.add("hidden");
+  }
 
   if (cat.price) {
     els.pdpPrice.textContent = cat.price;
@@ -206,11 +453,13 @@ function openPDP(cat) {
   els.pdpView.classList.remove("hidden");
   els.pdpView.scrollTop = 0;
   document.body.style.overflow = "hidden";
+  document.body.classList.add("pdp-open");
 }
 
 function closePDP() {
   els.pdpView.classList.add("hidden");
   document.body.style.overflow = "";
+  document.body.classList.remove("pdp-open");
   if (window.location.hash.startsWith("#catalog=")) {
     window.history.replaceState(null, "", window.location.pathname);
   }
@@ -224,7 +473,7 @@ function renderPDPSpecs(cat) {
     ["Body Design", cat.bodyDesign],
     ["Pallu", cat.pallu],
     ["Blouse Piece", cat.blouse],
-    ["Available Shades", cat.shades || `${cat.colorCount} Colors (${cat.imageCount} Photos)`],
+    ["Available Shades", cat.shades || `${cat.colorCount} Series (${cat.imageCount} Photos)`],
     ["Note", cat.note],
   ].filter(([, val]) => Boolean(val));
 
@@ -253,12 +502,10 @@ function renderPDPColors() {
   const cat = state.activeCatalog;
   els.pdpColorSwatches.innerHTML = "";
 
-  const makeBtn = (label, value, hex = "") => {
+  const makeBtn = (label, value) => {
     const btn = document.createElement("button");
     btn.className = `tab-btn ${state.activeColorIndex === value ? "active" : ""}`;
-    btn.innerHTML = hex
-      ? `<span class="swatch-dot" style="background:${hex}"></span> ${label}`
-      : label;
+    btn.textContent = label;
     btn.addEventListener("click", () => {
       state.activeColorIndex = value;
       state.pdpImageIndex = 0;
@@ -306,8 +553,8 @@ function updatePDPMainImage() {
   const waUrl = buildWhatsappUrl(cat, item.code, item.colorLabel);
   els.pdpWhatsappBtn.href = waUrl;
   els.pdpMobileWhatsappBtn.href = waUrl;
+  updateBagUI();
 
-  // Thumbnails
   els.pdpThumbs.innerHTML = "";
   state.pdpImages.forEach((img, idx) => {
     const btn = document.createElement("button");
@@ -320,7 +567,6 @@ function updatePDPMainImage() {
     els.pdpThumbs.appendChild(btn);
   });
 
-  // Design Number Chips
   els.pdpDesignChips.innerHTML = "";
   state.pdpImages.forEach((img, idx) => {
     const chip = document.createElement("button");
@@ -341,16 +587,109 @@ function stepPDPImage(delta) {
   updatePDPMainImage();
 }
 
+/* Branded PDF Lookbook Generator */
+function loadImageAsJpegDataUrl(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+      resolve({
+        dataUrl: canvas.toDataURL("image/jpeg", 0.85),
+        w: img.naturalWidth,
+        h: img.naturalHeight,
+      });
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+async function downloadCatalogPDF() {
+  const cat = state.activeCatalog;
+  if (!cat || !window.jspdf) return;
+  const origText = els.pdpPdfBtn.textContent;
+  els.pdpPdfBtn.disabled = true;
+  els.pdpPdfBtn.textContent = "⏳ Creating PDF…";
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const pageW = doc.internal.pageSize.getWidth();
+
+    // Header
+    doc.setFillColor(125, 17, 24);
+    doc.rect(0, 0, pageW, 24, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.text("SAURASHTRA SAREES", 14, 12);
+    doc.setFontSize(9.5);
+    doc.text("Make Occasion Better  •  WhatsApp: +91 98794 71039  •  Surat, Gujarat", 14, 19);
+
+    doc.setTextColor(28, 23, 20);
+    doc.setFontSize(15);
+    doc.text(`${cat.title} (${cat.themeLabel})`, 14, 34);
+    doc.setFontSize(10.5);
+    doc.text(
+      `${cat.price ? `Price: ${cat.price}  •  ` : ""}${cat.fabric ? `Fabric: ${cat.fabric}` : ""}`,
+      14,
+      41
+    );
+
+    const allItems = [];
+    for (const col of cat.colors) {
+      for (const it of col.items) allItems.push(it);
+    }
+
+    let x = 14;
+    let y = 48;
+    const cellW = 86;
+    const cellH = 112;
+
+    for (let i = 0; i < allItems.length; i++) {
+      const it = allItems[i];
+      if (y + cellH + 12 > 285) {
+        doc.addPage();
+        y = 16;
+        x = 14;
+      }
+      try {
+        const { dataUrl } = await loadImageAsJpegDataUrl(it.url);
+        doc.addImage(dataUrl, "JPEG", x, y, cellW, cellH);
+        doc.setFontSize(10);
+        doc.text(`Design #${it.code}`, x + 2, y + cellH + 5);
+      } catch {
+        // Skip broken image
+      }
+      if (x === 14) {
+        x = 110;
+      } else {
+        x = 14;
+        y += cellH + 14;
+      }
+    }
+
+    doc.save(`${cat.title}-${cat.shootShort || cat.themeLabel}-SaurashtraSarees.pdf`);
+  } finally {
+    els.pdpPdfBtn.disabled = false;
+    els.pdpPdfBtn.textContent = origText;
+  }
+}
+
 /* Lightbox */
 function openLightbox() {
   updateLightbox();
   els.lightbox.classList.remove("hidden");
 }
-
 function closeLightbox() {
   els.lightbox.classList.add("hidden");
 }
-
 function updateLightbox() {
   const cat = state.activeCatalog;
   const item = state.pdpImages[state.pdpImageIndex];
@@ -389,6 +728,11 @@ els.searchInput.addEventListener("input", (e) => {
 });
 els.clearFiltersBtn.addEventListener("click", resetAllFilters);
 els.emptyResetBtn.addEventListener("click", resetAllFilters);
+els.clearRecentBtn.addEventListener("click", () => {
+  state.recentIds = [];
+  saveLS("saurix_recent_v1", []);
+  renderRecentStrip();
+});
 els.mobileFilterToggle.addEventListener("click", () => {
   const isOpen = els.filterControls.classList.toggle("open");
   els.mobileFilterToggle.setAttribute("aria-expanded", String(isOpen));
@@ -396,13 +740,7 @@ els.mobileFilterToggle.addEventListener("click", () => {
 
 function attachSwipe(el, onPrev, onNext) {
   let startX = 0;
-  el.addEventListener(
-    "touchstart",
-    (e) => {
-      startX = e.changedTouches[0].clientX;
-    },
-    { passive: true }
-  );
+  el.addEventListener("touchstart", (e) => (startX = e.changedTouches[0].clientX), { passive: true });
   el.addEventListener(
     "touchend",
     (e) => {
@@ -430,6 +768,10 @@ attachSwipe(
 );
 
 els.pdpBackBtn.addEventListener("click", closePDP);
+els.pdpFavBtn.addEventListener("click", () => state.activeCatalog && toggleFavorite(state.activeCatalog.id));
+els.pdpAddBagBtn.addEventListener("click", addCurrentToBag);
+els.pdpMobileBagBtn.addEventListener("click", addCurrentToBag);
+els.pdpPdfBtn.addEventListener("click", downloadCatalogPDF);
 els.pdpImgPrev.addEventListener("click", (e) => {
   e.stopPropagation();
   stepPDPImage(-1);
@@ -441,15 +783,37 @@ els.pdpImgNext.addEventListener("click", (e) => {
 els.pdpMainStage.addEventListener("click", openLightbox);
 
 els.pdpShareBtn.addEventListener("click", async () => {
+  const cat = state.activeCatalog;
+  if (!cat) return;
+  const shareUrl = window.location.href;
+  const shareText = `${cat.title} (${cat.themeLabel})${cat.price ? ` — ${cat.price}` : ""} | Saurashtra Sarees`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: cat.title, text: shareText, url: shareUrl });
+      return;
+    } catch {
+      // Fall through to clipboard
+    }
+  }
   try {
-    await navigator.clipboard.writeText(window.location.href);
+    await navigator.clipboard.writeText(shareUrl);
     els.pdpShareBtn.textContent = "✓ Link Copied!";
     setTimeout(() => {
-      els.pdpShareBtn.textContent = "🔗 Copy Link";
+      els.pdpShareBtn.textContent = "📤 Share Catalog";
     }, 1800);
   } catch {
-    // Fallback ignored
+    // Ignore
   }
+});
+
+els.floatingBagBtn.addEventListener("click", openBagModal);
+els.bagCloseBtn.addEventListener("click", () => els.bagModal.classList.add("hidden"));
+els.bagBackdrop.addEventListener("click", () => els.bagModal.classList.add("hidden"));
+els.bagClearBtn.addEventListener("click", () => {
+  state.bag = [];
+  saveLS("saurix_bag_v1", []);
+  updateBagUI();
+  openBagModal();
 });
 
 els.lightboxClose.addEventListener("click", closeLightbox);
@@ -473,6 +837,8 @@ document.addEventListener("keydown", (e) => {
       stepPDPImage(1);
       updateLightbox();
     }
+  } else if (!els.bagModal.classList.contains("hidden") && e.key === "Escape") {
+    els.bagModal.classList.add("hidden");
   } else if (!els.pdpView.classList.contains("hidden")) {
     if (e.key === "Escape") closePDP();
     if (e.key === "ArrowLeft") stepPDPImage(-1);
@@ -480,7 +846,27 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+/* PWA Service Worker & Install Prompt */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  state.deferredInstallPrompt = e;
+  els.installAppBtn.classList.remove("hidden");
+});
+els.installAppBtn.addEventListener("click", async () => {
+  if (!state.deferredInstallPrompt) return;
+  state.deferredInstallPrompt.prompt();
+  await state.deferredInstallPrompt.userChoice;
+  state.deferredInstallPrompt = null;
+  els.installAppBtn.classList.add("hidden");
+});
+
 async function init() {
+  els.savedCount.textContent = state.favorites.size;
+  updateBagUI();
+
   try {
     const res = await fetch(`data/catalogs.json?t=${Date.now()}`);
     if (!res.ok) throw new Error("catalogs.json not found");
@@ -491,9 +877,10 @@ async function init() {
     els.statCatalogs.textContent = state.catalogs.length;
     els.statPhotos.textContent = totalPhotos;
 
+    renderFabricPills();
+    renderRecentStrip();
     renderCatalogGrid();
 
-    // Deep-link support (#catalog=model--Indrani-Vol-5)
     if (window.location.hash.startsWith("#catalog=")) {
       const targetId = decodeURIComponent(window.location.hash.slice(9));
       const found = state.catalogs.find((c) => c.id === targetId);
