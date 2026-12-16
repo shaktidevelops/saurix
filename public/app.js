@@ -121,8 +121,8 @@ const els = {
   lightboxNext: document.getElementById("lightboxNext"),
 };
 
-function formatPriceDisplay(price) {
-  if (!price) return "";
+function formatPriceDisplay(price, priceNum = null) {
+  if (!price || priceNum === 0 || /^0+(?:\s*\/-)?$/.test(price.trim())) return "";
   const clean = price.trim();
   return /^(?:₹|rs)/i.test(clean) ? clean : `₹${clean}`;
 }
@@ -283,7 +283,7 @@ function createCatalogCard(cat) {
   const card = document.createElement("article");
   card.className = "catalog-card";
   const isFav = state.favorites.has(cat.id);
-  const displayPrice = formatPriceDisplay(cat.price);
+  const displayPrice = formatPriceDisplay(cat.price, cat.priceNum);
 
   const priceHtml = displayPrice
     ? `<span class="price-tag">${displayPrice}</span>`
@@ -451,7 +451,7 @@ function openPDP(cat, pushHistory = true) {
     els.pdpDriveBtn.classList.add("hidden");
   }
 
-  const displayPrice = formatPriceDisplay(cat.price);
+  const displayPrice = formatPriceDisplay(cat.price, cat.priceNum);
   if (displayPrice) {
     els.pdpPrice.textContent = displayPrice;
     els.pdpMobilePriceValue.textContent = displayPrice;
