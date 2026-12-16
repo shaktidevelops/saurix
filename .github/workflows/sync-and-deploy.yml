@@ -1,0 +1,54 @@
+name: Sync Drive & Deploy to Hostinger
+
+on:
+  workflow_dispatch: # 1-Click "Sync Now" button in GitHub Actions
+  schedule:
+    - cron: "*/30 * * * *" # Auto-sync every 30 minutes
+
+permissions:
+  contents: read
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Saurix
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Restore Previously Compressed Catalogs Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/catalogs
+            public/data
+          key: saurix-catalogs-${{ github.run_id }}
+          restore-keys: |
+            saurix-catalogs-
+
+      - name: Sync & Compress from Google Drive (< 300 KB WebP)
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          MODEL_SHOOT_FOLDER_ID: "1imx6WnUPZ7xGPNASF0O06B9vDPi_5wok"
+          TABLE_SHOOT_FOLDER_ID: "1uR2r5PiMLv6ZUKLrCPn1vgw-bAwBquqw"
+        run: npm run sync
+
+      - name: Deploy public/ to Hostinger (cat.saurashtrasarees.com)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./public/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/' }}
+          protocol: ftps
+          dangerous-clean-slate: false

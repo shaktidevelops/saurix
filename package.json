@@ -1,0 +1,17 @@
+{
+  "name": "saurix",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Saurix — Automated Google Drive to Hostinger Saree Catalog Showcase for cat.saurashtrasarees.com, engineered by Shakti Develops",
+  "scripts": {
+    "sync": "node scripts/sync-drive.mjs",
+    "sync:local": "node scripts/sync-drive.mjs --local \"i:\\My Drive\\Portal Sellers\"",
+    "sync:test": "node scripts/sync-drive.mjs --local \"i:\\My Drive\\Portal Sellers\" --limit 2",
+    "preview": "npx serve public"
+  },
+  "dependencies": {
+    "googleapis": "^144.0.0",
+    "sharp": "^0.33.5"
+  }
+}
