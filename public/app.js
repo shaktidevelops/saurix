@@ -595,22 +595,31 @@ function renderPDPDescription(cat) {
 function renderPDPColors() {
   const cat = state.activeCatalog;
   els.pdpColorSwatches.innerHTML = "";
+  let activeCard = null;
 
-  const makeBtn = (label, value) => {
+  for (const col of cat.colors) {
+    const thumbUrl = col.items && col.items[0] ? col.items[0].url : cat.cover;
+    const isActive = state.activeColorIndex === col.colorIndex;
     const btn = document.createElement("button");
-    btn.className = `tab-btn ${state.activeColorIndex === value ? "active" : ""}`;
-    btn.textContent = label;
+    btn.type = "button";
+    btn.className = `color-swatch-card ${isActive ? "active" : ""}`;
+    btn.setAttribute("aria-label", `Color ${col.label}`);
+    btn.innerHTML = `
+      <img src="${thumbUrl}" alt="Color ${col.label}" loading="lazy" />
+      <span class="color-swatch-label">${col.label}</span>
+    `;
+    if (isActive) activeCard = btn;
     btn.addEventListener("click", () => {
-      state.activeColorIndex = value;
+      state.activeColorIndex = col.colorIndex;
       state.pdpImageIndex = 0;
       renderPDPColors();
       rebuildPDPImages();
     });
-    return btn;
-  };
+    els.pdpColorSwatches.appendChild(btn);
+  }
 
-  for (const col of cat.colors) {
-    els.pdpColorSwatches.appendChild(makeBtn(col.label, col.colorIndex));
+  if (activeCard) {
+    activeCard.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }
 }
 
