@@ -24,132 +24,6 @@ const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 const MAX_BYTES = 290 * 1024; // Strictly under 300 KB for both thumbnail & full-screen zoom
 const MAX_DIM = 1400;
 
-const SAREE_PALETTE = [
-  { name: "Maroon", hex: "#7A1C24", rgb: [122, 28, 36] },
-  { name: "Wine", hex: "#5C1B33", rgb: [92, 27, 51] },
-  { name: "Crimson Red", hex: "#B91C1C", rgb: [185, 28, 28] },
-  { name: "Rani Pink", hex: "#C81D77", rgb: [200, 29, 119] },
-  { name: "Baby Pink", hex: "#F4A4C0", rgb: [244, 164, 192] },
-  { name: "Peach", hex: "#F3A683", rgb: [243, 166, 131] },
-  { name: "Coral", hex: "#E66767", rgb: [230, 103, 103] },
-  { name: "Orange", hex: "#E67E22", rgb: [230, 126, 34] },
-  { name: "Rust", hex: "#A04020", rgb: [160, 64, 32] },
-  { name: "Mustard", hex: "#D4A017", rgb: [212, 160, 23] },
-  { name: "Haldi Yellow", hex: "#F4C430", rgb: [244, 196, 48] },
-  { name: "Gold", hex: "#C69749", rgb: [198, 151, 73] },
-  { name: "Mehendi", hex: "#6E7B3B", rgb: [110, 123, 59] },
-  { name: "Parrot Green", hex: "#58B149", rgb: [88, 177, 73] },
-  { name: "Bottle Green", hex: "#145A32", rgb: [20, 90, 50] },
-  { name: "Pista Green", hex: "#A3C9A8", rgb: [163, 201, 168] },
-  { name: "Teal", hex: "#0E7490", rgb: [14, 116, 144] },
-  { name: "Rama Green", hex: "#138D75", rgb: [19, 141, 117] },
-  { name: "Sky Blue", hex: "#60A5FA", rgb: [96, 165, 250] },
-  { name: "Royal Blue", hex: "#1D4ED8", rgb: [29, 78, 216] },
-  { name: "Navy Blue", hex: "#1E2952", rgb: [30, 41, 82] },
-  { name: "Lavender", hex: "#B59AD8", rgb: [181, 154, 216] },
-  { name: "Purple", hex: "#6B21A8", rgb: [107, 33, 168] },
-  { name: "Beige", hex: "#D6C5B3", rgb: [214, 197, 179] },
-  { name: "Ivory", hex: "#EFE8DC", rgb: [239, 232, 220] },
-  { name: "Brown", hex: "#6F4E37", rgb: [111, 78, 55] },
-  { name: "Grey", hex: "#7F8C8D", rgb: [127, 140, 141] },
-  { name: "Black", hex: "#1F1D1C", rgb: [31, 29, 28] },
-];
-
-function rgbToLab(r, g, b) {
-  const srgb = [r, g, b].map((v) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  });
-  const x = (srgb[0] * 0.4124 + srgb[1] * 0.3576 + srgb[2] * 0.1805) / 0.95047;
-  const y = (srgb[0] * 0.2126 + srgb[1] * 0.7152 + srgb[2] * 0.0722) / 1.0;
-  const z = (srgb[0] * 0.0193 + srgb[1] * 0.1192 + srgb[2] * 0.9505) / 1.08883;
-  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  const fx = f(x);
-  const fy = f(y);
-  const fz = f(z);
-  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-}
-
-const PALETTE_LAB = SAREE_PALETTE.map((c) => ({
-  ...c,
-  lab: rgbToLab(c.rgb[0], c.rgb[1], c.rgb[2]),
-}));
-
-/**
- * Samples the center-lower saree region, filters out neutral studio/wall pixels
- * when chromatic fabric pixels exist, and weights by saturation in CIE L*a*b*.
- */
-async function detectSareeColor(imageBuffer) {
-  try {
-    const meta = await sharp(imageBuffer).metadata();
-    const w = meta.width || 400;
-    const h = meta.height || 400;
-    const left = Math.floor(w * 0.28);
-    const top = Math.floor(h * 0.35);
-    const width = Math.max(10, Math.floor(w * 0.44));
-    const height = Math.max(10, Math.floor(h * 0.42));
-
-    const { data, info } = await sharp(imageBuffer)
-      .extract({ left, top, width, height })
-      .resize(48, 48, { fit: "fill" })
-      .removeAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-
-    const chromatic = [];
-    const allPixels = [];
-
-    for (let i = 0; i < data.length; i += info.channels) {
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-      const lab = rgbToLab(r, g, b);
-      const chroma = Math.hypot(lab[1], lab[2]);
-      allPixels.push({ lab, chroma });
-
-      // Exclude studio white walls (L > 86, low chroma) & neutral grey backgrounds
-      if (chroma >= 14 && lab[0] >= 12 && lab[0] <= 88) {
-        chromatic.push({ lab, chroma });
-      }
-    }
-
-    const pool = chromatic.length >= allPixels.length * 0.15 ? chromatic : allPixels;
-    if (pool.length === 0) return { colorName: "", colorHex: "" };
-
-    // Chroma-weighted average in CIE L*a*b*
-    let sumW = 0;
-    let sumL = 0;
-    let sumA = 0;
-    let sumB = 0;
-    for (const p of pool) {
-      const weight = pool === chromatic ? p.chroma : 1;
-      sumW += weight;
-      sumL += p.lab[0] * weight;
-      sumA += p.lab[1] * weight;
-      sumB += p.lab[2] * weight;
-    }
-
-    const targetLab = [sumL / sumW, sumA / sumW, sumB / sumW];
-
-    let best = PALETTE_LAB[0];
-    let bestDist = Infinity;
-    for (const candidate of PALETTE_LAB) {
-      const dl = targetLab[0] - candidate.lab[0];
-      const da = targetLab[1] - candidate.lab[1];
-      const db = targetLab[2] - candidate.lab[2];
-      const dist = dl * dl + da * da + db * db;
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = candidate;
-      }
-    }
-
-    return { colorName: best.name, colorHex: best.hex };
-  } catch {
-    return { colorName: "", colorHex: "" };
-  }
-}
-
 const ROOT_DIR = process.cwd();
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const CATALOGS_OUT_DIR = path.join(PUBLIC_DIR, "catalogs");
@@ -303,7 +177,6 @@ function parseCatalogText(rawText, fallbackName) {
 function organizeImages(images) {
   let cover = null;
   const colorMap = new Map();
-  const colorNameMap = new Map();
   const other = [];
 
   const sorted = [...images].sort((a, b) =>
@@ -325,7 +198,6 @@ function organizeImages(images) {
     const numMatch = img.baseName.match(/^(\d+)(?:_(.+))?$/);
     if (numMatch) {
       const num = parseInt(numMatch[1], 10);
-      const suffixLabel = numMatch[2] ? numMatch[2].replace(/_/g, " ").trim() : "";
       const colorGroup = hasHundreds
         ? Math.floor(num / 100)
         : Math.floor(num / 10) + 1;
@@ -333,11 +205,6 @@ function organizeImages(images) {
       if (colorGroup >= 1) {
         if (!colorMap.has(colorGroup)) {
           colorMap.set(colorGroup, []);
-        }
-        if (suffixLabel && !colorNameMap.has(colorGroup)) {
-          colorNameMap.set(colorGroup, { name: suffixLabel, hex: img.colorHex || "" });
-        } else if (img.colorName && !colorNameMap.has(colorGroup)) {
-          colorNameMap.set(colorGroup, { name: img.colorName, hex: img.colorHex || "" });
         }
         colorMap.get(colorGroup).push({
           code: img.baseName,
@@ -433,18 +300,21 @@ async function loadState() {
 }
 
 async function cleanupRemovedCatalogs(themeId, activeSlugs) {
+  const removed = [];
   const themeOutDir = path.join(CATALOGS_OUT_DIR, themeId);
   try {
     const entries = await fs.readdir(themeOutDir, { withFileTypes: true });
     for (const entry of entries) {
       if (entry.isDirectory() && !activeSlugs.has(entry.name)) {
         await fs.rm(path.join(themeOutDir, entry.name), { recursive: true, force: true });
+        removed.push(`${themeId}/${entry.name}`);
         console.log(`Removed out-of-stock/deleted catalog: ${themeId}/${entry.name}`);
       }
     }
   } catch {
     // Directory may not exist yet
   }
+  return removed;
 }
 
 async function cleanupRemovedImages(catalogOutDir, activeFiles) {
@@ -635,7 +505,8 @@ async function main() {
     }
 
     if (!args.limit) {
-      await cleanupRemovedCatalogs(theme.id, activeSlugs);
+      const removed = await cleanupRemovedCatalogs(theme.id, activeSlugs);
+      reportChanges.removed.push(...removed);
     }
   }
 
@@ -659,13 +530,16 @@ async function main() {
     ``,
     `New / Updated Images Compressed: ${reportChanges.compressed.length}`,
     ...reportChanges.compressed.slice(0, 50).map((x) => `  + ${x}`),
-    reportChanges.compressed.length > 50 ? `  ... and ${reportChanges.compressed.length - 50} more` : "",
+    ...(reportChanges.compressed.length > 50 ? [`  ... and ${reportChanges.compressed.length - 50} more`] : []),
+    ``,
+    `Removed / Out-of-Stock Catalogs: ${reportChanges.removed.length}`,
+    ...reportChanges.removed.map((x) => `  - ${x}`),
     ``,
     `Catalogs with Missing / 00/- Price: ${reportChanges.zeroPrice.length}`,
     ...reportChanges.zeroPrice.map((x) => `  ! ${x}`),
     ``,
     `Live URL: https://cat.saurashtrasarees.com`,
-  ].filter((l) => l !== "");
+  ];
   await fs.writeFile(path.join(ROOT_DIR, "sync-report.txt"), reportLines.join("\n"));
 
   console.log(`\nDone! Synced ${allCatalogs.length} catalogs to ${CATALOGS_JSON_PATH}`);

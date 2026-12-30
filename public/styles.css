@@ -1484,35 +1484,6 @@ body {
   border-color: var(--gold);
 }
 
-.pdp-head-card {
-  background:
-    radial-gradient(circle at right center, rgba(198, 151, 73, 0.14), transparent 55%),
-    linear-gradient(135deg, #ffffff 0%, #f9efe0 100%);
-  border: 1px solid #d9c3a3;
-  border-left: 5px solid var(--maroon);
-  border-radius: 16px;
-  padding: 16px 22px;
-  margin-bottom: 20px;
-  box-shadow: 0 10px 28px rgba(125, 17, 24, 0.08);
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 18px 28px;
-  animation: fadeSlideUp 0.25s ease both;
-}
-
-.pdp-head-left {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pdp-head-left .pdp-title-row {
-  justify-content: flex-start;
-  align-items: center;
-  gap: 14px;
-}
-
 .filter-bar,
 .catalog-card,
 .pdp-info,
@@ -1533,66 +1504,15 @@ body {
   margin-bottom: 8px;
 }
 
-.pdp-color-bar .pdp-color-swatches {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
-  gap: 8px;
-}
-
-.pdp-color-bar .tab-btn {
-  justify-content: center;
-  text-align: center;
-  padding: 7px 14px;
-  border-radius: 10px;
-  background: #fff;
-  border: 1px solid #dccbb4;
-  font-weight: 700;
-}
-
-.pdp-color-bar .tab-btn.active {
-  background: linear-gradient(135deg, var(--maroon), #a31822);
-  border-color: var(--maroon);
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(125, 17, 24, 0.25);
-}
-
 @media (max-width: 900px) {
-  .pdp-head-card {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .pdp-head-left .pdp-title-row {
-    justify-content: space-between;
-  }
   .pdp-color-bar {
-    border-left: none;
-    border-top: 1px dashed #d8c7af;
-    padding-left: 0;
     padding-top: 10px;
-    min-width: 0;
-    max-width: none;
   }
 }
 
 @media (max-width: 768px) {
-  .pdp-head-card {
-    padding: 12px 14px;
-    margin-bottom: 12px;
-    border-radius: 12px;
-    gap: 8px;
-  }
   .pdp-color-bar {
     padding-top: 8px;
-  }
-  .pdp-color-bar .pdp-color-swatches {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .pdp-color-bar .tab-btn {
-    padding: 7px 4px;
-    font-size: 0.82rem;
-    border-radius: 8px;
   }
 }
 

@@ -135,6 +135,15 @@ function showToast(msg) {
   toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 2200);
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function formatPriceDisplay(price, priceNum = null) {
   if (!price || priceNum === 0 || /^0+(?:\s*\/-)?$/.test(price.trim())) return "";
   const clean = price.trim();
@@ -142,6 +151,7 @@ function formatPriceDisplay(price, priceNum = null) {
 }
 
 function buildWhatsappUrl(catalog, designCode = null, seriesLabel = null) {
+  const displayPrice = formatPriceDisplay(catalog.price, catalog.priceNum);
   const parts = [
     `Hello Saurashtra Sarees,`,
     `I would like to inquire about:`,
@@ -150,7 +160,7 @@ function buildWhatsappUrl(catalog, designCode = null, seriesLabel = null) {
   ];
   if (seriesLabel && seriesLabel !== "All") parts.push(`• Series: ${seriesLabel}`);
   if (designCode) parts.push(`• Design No: #${designCode}`);
-  if (catalog.price) parts.push(`• Price: ${catalog.price}`);
+  if (displayPrice) parts.push(`• Price: ${displayPrice}`);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(parts.join("\n"))}`;
 }
 
@@ -207,11 +217,12 @@ function renderRecentStrip() {
   for (const cat of recents) {
     const chip = document.createElement("div");
     chip.className = "recent-chip";
+    const displayPrice = formatPriceDisplay(cat.price, cat.priceNum);
     chip.innerHTML = `
-      <img src="${cat.cover}" alt="${cat.title}" loading="lazy" />
+      <img src="${escapeHtml(cat.cover)}" alt="${escapeHtml(cat.title)}" loading="lazy" />
       <div class="recent-chip-info">
-        <strong>${cat.title}</strong>
-        <small>${cat.shootShort || cat.themeLabel}${cat.price ? ` • ${cat.price}` : ""}</small>
+        <strong>${escapeHtml(cat.title)}</strong>
+        <small>${escapeHtml(cat.shootShort || cat.themeLabel)}${displayPrice ? ` • ${escapeHtml(displayPrice)}` : ""}</small>
       </div>
     `;
     chip.addEventListener("click", () => openPDP(cat));
@@ -302,20 +313,20 @@ function createCatalogCard(cat) {
   const displayPrice = formatPriceDisplay(cat.price, cat.priceNum);
 
   const priceHtml = displayPrice
-    ? `<span class="price-tag">${displayPrice}</span>`
+    ? `<span class="price-tag">${escapeHtml(displayPrice)}</span>`
     : `<span class="price-tag price-tag-inquiry">Rate on Inquiry</span>`;
 
   card.innerHTML = `
     <div class="card-thumb-wrap">
-      <img class="card-thumb" src="${cat.cover}" alt="${cat.title}" loading="lazy" />
+      <img class="card-thumb" src="${escapeHtml(cat.cover)}" alt="${escapeHtml(cat.title)}" loading="lazy" />
       <span class="badge card-theme ${cat.theme === "table" ? "badge-table" : ""}">
-        ${cat.themeLabel}
+        ${escapeHtml(cat.themeLabel)}
       </span>
       <button class="card-fav-btn" type="button" aria-label="Save catalog">${isFav ? "❤️" : "🤍"}</button>
     </div>
     <div class="card-body">
-      <h3 class="card-title">${cat.title}</h3>
-      ${cat.fabric ? `<p class="card-fabric">${cat.fabric}</p>` : ""}
+      <h3 class="card-title">${escapeHtml(cat.title)}</h3>
+      ${cat.fabric ? `<p class="card-fabric">${escapeHtml(cat.fabric)}</p>` : ""}
       <div class="card-meta">
         <span>${cat.colorCount} Colors • ${cat.imageCount} Photos</span>
         ${priceHtml}
@@ -387,8 +398,9 @@ function updateBagUI() {
     "",
   ];
   state.bag.forEach((b, i) => {
+    const bp = formatPriceDisplay(b.price);
     lines.push(
-      `${i + 1}. ${b.title} (${b.shoot}) — #${b.code}${b.price ? ` • ${b.price}` : ""}`
+      `${i + 1}. ${b.title} (${b.shoot}) — #${b.code}${bp ? ` • ${bp}` : ""}`
     );
   });
   els.bagWhatsappSend.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -410,7 +422,7 @@ function addCurrentToBag() {
       title: cat.title,
       shoot: cat.shootShort || cat.themeLabel,
       code: item.code,
-      price: cat.price || "",
+      price: formatPriceDisplay(cat.price, cat.priceNum),
       thumb: item.url,
     });
     showToast(`🛍️ Added #${item.code} to Inquiry Bag`);
@@ -425,13 +437,14 @@ function openBagModal() {
     els.bagList.innerHTML = `<p style="color:var(--muted);text-align:center;padding:24px;">Your inquiry bag is empty.</p>`;
   } else {
     state.bag.forEach((b, idx) => {
+      const bp = formatPriceDisplay(b.price);
       const row = document.createElement("div");
       row.className = "bag-item";
       row.innerHTML = `
-        <img src="${b.thumb}" alt="${b.title}" />
+        <img src="${escapeHtml(b.thumb)}" alt="${escapeHtml(b.title)}" />
         <div class="bag-item-info">
-          <strong>${b.title} (#${b.code})</strong>
-          <small>${b.shoot}${b.price ? ` • ${b.price}` : ""}</small>
+          <strong>${escapeHtml(b.title)} (#${escapeHtml(b.code)})</strong>
+          <small>${escapeHtml(b.shoot)}${bp ? ` • ${escapeHtml(bp)}` : ""}</small>
         </div>
         <button class="bag-remove" type="button">✕</button>
       `;
@@ -463,7 +476,7 @@ function openPDP(cat, pushHistory = true) {
     window.history.pushState({ catalogId: cat.id }, "", `#catalog=${encodeURIComponent(cat.id)}`);
   }
 
-  els.pdpBreadcrumb.innerHTML = `Home › ${cat.themeLabel} › <strong>${cat.title}</strong>`;
+  els.pdpBreadcrumb.innerHTML = `Home › ${escapeHtml(cat.themeLabel)} › <strong>${escapeHtml(cat.title)}</strong>`;
   els.pdpThemeBadge.textContent = cat.themeLabel;
   els.pdpThemeBadge.className = `badge ${cat.theme === "table" ? "badge-table" : ""}`;
   els.pdpTitle.textContent = cat.title;
@@ -553,7 +566,7 @@ function renderPDPSpecs(cat) {
   ].filter(([, val]) => Boolean(val));
 
   els.pdpSpecsTable.innerHTML = rows
-    .map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`)
+    .map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`)
     .join("");
 }
 
@@ -566,7 +579,13 @@ function renderPDPDescription(cat) {
   const lines = cat.description
     .split("\n")
     .map((l) => l.trim())
-    .filter((l) => l && !/^(catalog(?:ue)?|price|rate)\b/i.test(l.replace(/^\*+/, "")));
+    .filter(
+      (l) =>
+        l &&
+        !/^(?:wholesale\s*)?(?:catalog(?:ue)?|price|rate|(?:available\s*)?shades?)\b/i.test(
+          l.replace(/^\*+/, "")
+        )
+    );
 
   const previewLimit = 4;
   const hasMore = lines.length > previewLimit;
@@ -575,7 +594,7 @@ function renderPDPDescription(cat) {
   const draw = () => {
     const visible = expanded || !hasMore ? lines : lines.slice(0, previewLimit);
     els.pdpDescriptionBody.innerHTML = visible
-      .map((line) => `<p>${line.replace(/^\*+|\*+$/g, "")}</p>`)
+      .map((line) => `<p>${escapeHtml(line.replace(/^\*+|\*+$/g, ""))}</p>`)
       .join("");
     if (hasMore) {
       const btn = document.createElement("button");
@@ -714,7 +733,11 @@ function loadImageAsJpegDataUrl(url) {
 
 async function downloadCatalogPDF() {
   const cat = state.activeCatalog;
-  if (!cat || !window.jspdf) return;
+  if (!cat) return;
+  if (!window.jspdf) {
+    showToast("PDF library is still loading — please try again in a second");
+    return;
+  }
   const origText = els.pdpPdfBtn.textContent;
   els.pdpPdfBtn.disabled = true;
   els.pdpPdfBtn.textContent = "⏳ Creating PDF…";
@@ -723,6 +746,7 @@ async function downloadCatalogPDF() {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const pageW = doc.internal.pageSize.getWidth();
+    const displayPrice = formatPriceDisplay(cat.price, cat.priceNum);
 
     // Header
     doc.setFillColor(125, 17, 24);
@@ -738,7 +762,7 @@ async function downloadCatalogPDF() {
     doc.text(`${cat.title} (${cat.themeLabel})`, 14, 34);
     doc.setFontSize(10.5);
     doc.text(
-      `${cat.price ? `Price: ${cat.price}  •  ` : ""}${cat.fabric ? `Fabric: ${cat.fabric}` : ""}`,
+      `${displayPrice ? `Price: ${displayPrice}  •  ` : ""}${cat.fabric ? `Fabric: ${cat.fabric}` : ""}`,
       14,
       41
     );
@@ -761,8 +785,13 @@ async function downloadCatalogPDF() {
         x = 14;
       }
       try {
-        const { dataUrl } = await loadImageAsJpegDataUrl(it.url);
-        doc.addImage(dataUrl, "JPEG", x, y, cellW, cellH);
+        const { dataUrl, w, h } = await loadImageAsJpegDataUrl(it.url);
+        const ratio = w && h ? Math.min(cellW / w, cellH / h) : 1;
+        const drawW = w && h ? w * ratio : cellW;
+        const drawH = w && h ? h * ratio : cellH;
+        const offsetX = x + (cellW - drawW) / 2;
+        const offsetY = y + (cellH - drawH) / 2;
+        doc.addImage(dataUrl, "JPEG", offsetX, offsetY, drawW, drawH);
         doc.setFontSize(10);
         doc.text(`Design #${it.code}`, x + 2, y + cellH + 5);
       } catch {
@@ -968,7 +997,8 @@ els.pdpShareBtn.addEventListener("click", async () => {
   const cat = state.activeCatalog;
   if (!cat) return;
   const shareUrl = window.location.href;
-  const shareText = `${cat.title} (${cat.themeLabel})${cat.price ? ` — ${cat.price}` : ""} | Saurashtra Sarees`;
+  const displayPrice = formatPriceDisplay(cat.price, cat.priceNum);
+  const shareText = `${cat.title} (${cat.themeLabel})${displayPrice ? ` — ${displayPrice}` : ""} | Saurashtra Sarees`;
   if (navigator.share) {
     try {
       await navigator.share({ title: cat.title, text: shareText, url: shareUrl });
@@ -1059,7 +1089,7 @@ async function init() {
   updateBagUI();
 
   try {
-    const res = await fetch(`data/catalogs.json?t=${Date.now()}`);
+    const res = await fetch("data/catalogs.json", { cache: "no-store" });
     if (!res.ok) throw new Error("catalogs.json not found");
     const data = await res.json();
     state.catalogs = data.catalogs || [];
@@ -1075,7 +1105,7 @@ async function init() {
     if (window.location.hash.startsWith("#catalog=")) {
       const targetId = decodeURIComponent(window.location.hash.slice(9));
       const found = state.catalogs.find((c) => c.id === targetId);
-      if (found) openPDP(found);
+      if (found) openPDP(found, false);
     }
   } catch {
     els.resultsCount.textContent = "Awaiting first sync";

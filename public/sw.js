@@ -1,5 +1,13 @@
-const CACHE_NAME = "saurix-v1";
-const STATIC_ASSETS = ["/", "/index.html", "/styles.css", "/app.js", "/assets/logo.jpg"];
+const CACHE_NAME = "saurix-v2";
+const STATIC_ASSETS = [
+  "/",
+  "/index.html",
+  "/styles.css",
+  "/app.js",
+  "/manifest.json",
+  "/assets/logo.jpg",
+  "/assets/icon-192.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,28 +31,33 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for catalogs.json & HTML
+  // Network-first for catalogs.json & HTML (strip query string to prevent cache bloat)
   if (url.pathname.endsWith(".json") || url.pathname === "/" || url.pathname.endsWith(".html")) {
+    const cacheKey = url.origin + url.pathname;
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(cacheKey, clone));
+          }
           return res;
         })
-        .catch(() => caches.match(request))
+        .catch(() => caches.match(cacheKey))
     );
     return;
   }
 
-  // Cache-first for static assets & compressed WebP images
+  // Cache-first for static assets & compressed WebP images (only cache ok responses)
   event.respondWith(
     caches.match(request).then(
       (cached) =>
         cached ||
         fetch(request).then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+          }
           return res;
         })
     )
