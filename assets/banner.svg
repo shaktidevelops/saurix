@@ -1,0 +1,94 @@
+<svg width="100%" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgMain" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#310407"/>
+      <stop offset="38%" stop-color="#6E0E15"/>
+      <stop offset="72%" stop-color="#8A161F"/>
+      <stop offset="100%" stop-color="#3A0509"/>
+    </linearGradient>
+    <radialGradient id="goldHalo" cx="50%" cy="32%" r="46%">
+      <stop offset="0%" stop-color="#F5C451" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#C69749" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#C69749" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="leftGlow" cx="10%" cy="85%" r="38%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rightGlow" cx="90%" cy="82%" r="38%">
+      <stop offset="0%" stop-color="#FDE6B1" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FDE6B1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldText" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFF4D2"/>
+      <stop offset="45%" stop-color="#F5C451"/>
+      <stop offset="100%" stop-color="#C69749"/>
+    </linearGradient>
+    <linearGradient id="topBar" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F080D"/>
+      <stop offset="22%" stop-color="#C69749"/>
+      <stop offset="50%" stop-color="#FFF0C4"/>
+      <stop offset="78%" stop-color="#C69749"/>
+      <stop offset="100%" stop-color="#4F080D"/>
+    </linearGradient>
+    <linearGradient id="silkPleat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B91C1C"/>
+      <stop offset="100%" stop-color="#4F080D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rich Royal Silk Canvas -->
+  <rect x="0" y="0" width="1200" height="320" rx="22" fill="url(#bgMain)"/>
+  <rect x="0" y="0" width="1200" height="320" rx="22" fill="url(#goldHalo)"/>
+  <rect x="0" y="0" width="1200" height="320" rx="22" fill="url(#leftGlow)"/>
+  <rect x="0" y="0" width="1200" height="320" rx="22" fill="url(#rightGlow)"/>
+
+  <!-- Subtle Banarasi Zari Jaal Lattice -->
+  <g opacity="0.07" stroke="#FCE8B6" stroke-width="1.2">
+    <path d="M120 0 L280 160 L120 320 L-40 160 Z"/>
+    <path d="M360 0 L520 160 L360 320 L200 160 Z"/>
+    <path d="M600 0 L760 160 L600 320 L440 160 Z"/>
+    <path d="M840 0 L1000 160 L840 320 L680 160 Z"/>
+    <path d="M1080 0 L1240 160 L1080 320 L920 160 Z"/>
+  </g>
+
+  <!-- Top & Bottom Zari Gold Border Lines -->
+  <rect x="0" y="0" width="1200" height="6" rx="3" fill="url(#topBar)"/>
+  <rect x="0" y="314" width="1200" height="6" rx="3" fill="url(#topBar)"/>
+
+  <!-- Centered Crest Mark (Boutique Bag + Draped Saree) -->
+  <g transform="translate(550, 28)">
+    <circle cx="50" cy="50" r="46" fill="#4F080D" stroke="#F5C451" stroke-width="4"/>
+    <circle cx="50" cy="50" r="40" fill="none" stroke="#FDE6B1" stroke-width="1.2" stroke-opacity="0.7"/>
+    <path d="M38 34 C38 20 62 20 62 34" fill="none" stroke="#F5C451" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M27 33 L73 33 L78 73 Q78.5 78 73 78 L27 78 Q21.5 78 22 73 Z" fill="#FFF9F0"/>
+    <circle cx="38" cy="39" r="2.2" fill="#7D1118"/>
+    <circle cx="62" cy="39" r="2.2" fill="#7D1118"/>
+    <path d="M32 47 L63 47 L63 65 Q54 71 47.5 71 Q41 71 32 65 Z" fill="url(#silkPleat)"/>
+    <path d="M32 63 Q47.5 72 63 63" fill="none" stroke="#F5C451" stroke-width="2"/>
+    <circle cx="68" cy="65" r="12" fill="#D97706" stroke="#FFFFFF" stroke-width="2.5"/>
+    <path d="M64 61 L69 61 L73 65 L69 69 L64 65 Z" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Main Title -->
+  <text x="600" y="186" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="70" font-weight="700" letter-spacing="10" fill="url(#goldText)">SAURIX</text>
+
+  <!-- Subtitle -->
+  <text x="600" y="228" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="21" font-weight="600" letter-spacing="3.2" fill="#FFF4DF">
+    SAURASHTRA SAREES  •  DIGITAL CATALOG ENGINE
+  </text>
+
+  <!-- Pill Tag -->
+  <g transform="translate(425, 250)">
+    <rect width="350" height="38" rx="19" fill="rgba(255,255,255,0.10)" stroke="#F5C451" stroke-width="1.5"/>
+    <text x="175" y="24" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="1.8" fill="#FDE6B1">
+      CAT.SAURASHTRASAREES.COM
+    </text>
+  </g>
+
+  <!-- Side Ornament Diamonds -->
+  <g fill="#F5C451" opacity="0.85">
+    <polygon points="180,160 190,170 180,180 170,170"/>
+    <polygon points="1020,160 1030,170 1020,180 1010,170"/>
+  </g>
+</svg>
