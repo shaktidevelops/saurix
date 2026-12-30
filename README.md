@@ -4,9 +4,11 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:570a0f,50:7d1118,100:c69749&height=210&section=header&text=SAURIX&fontSize=72&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Saurashtra%20Sarees%20%E2%80%A2%20Digital%20Catalog%20Engine&descAlignY=60&descSize=20" width="100%" alt="Saurix Header Banner" />
 
 <!-- Brand Logo -->
-<img src="public/assets/logo.jpg" alt="Saurashtra Sarees — Make Occasion Better" width="320" />
-<br />
-<img src="assets/signature.svg" alt="SHAKTI | DEVELOPS Official Signature" width="240" />
+<img src="assets/saurix-icon.png" alt="Saurix Official App Icon" width="120" />
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="public/assets/logo.jpg" alt="Saurashtra Sarees — Make Occasion Better" width="280" />
+<br /><br />
+<img src="assets/signature.svg" alt="SHAKTI | DEVELOPS Official Signature" width="250" />
 
 <br />
 
@@ -118,5 +120,5 @@ npm run preview
 ---
 
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:c69749,50:7d1118,100:570a0f&height=110&section=footer&text=Engineered%20by%20Shakti%20Develops&fontSize=18&fontColor=ffffff&fontAlignY=65" width="100%" alt="Shakti Develops Footer" />
+  <img src="assets/footer.svg" alt="Powered by Shakti Develops" width="100%" />
 </div>

@@ -1,10 +1,12 @@
-const CACHE_NAME = "saurix-v2";
+const CACHE_NAME = "saurix-v3";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/styles.css",
   "/app.js",
   "/manifest.json",
+  "/favicon.ico",
+  "/assets/favicon.svg",
   "/assets/logo.jpg",
   "/assets/icon-192.png",
 ];
